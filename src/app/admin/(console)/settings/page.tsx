@@ -16,7 +16,9 @@ export default function AdminSettings() {
   const [sec, setSec] = useState({ twofa: true, sso: false, timeout: "30", approvals: true });
   const [alerts, setAlerts] = useState({ breaks: true, failed: true, gas: true, kyc: false, aml: true });
   const [maint, setMaint] = useState(false);
-  const key = "sk_test_51Hq8yLk2mNwXz0aQe7RbVc3D";
+  // No provider credential is ever sent to the browser. This screen reports
+  // configuration state only; the key itself lives in server-side env vars.
+  const keyStatus = "Managed server-side (BLOCKRADAR_API_KEY_*)";
   return (
     <>
       <PageHeader title="Settings" />
@@ -29,9 +31,18 @@ export default function AdminSettings() {
             <div className="space-y-4">
               <Field label="Test API key">
                 <div className="flex gap-2">
-                  <Input readOnly value={show ? key : `${key.slice(0, 8)}${"*".repeat(24)}`} className="font-mono text-[14px]" aria-label="Test API key" />
-                  <Button aria-label={show ? "Hide key" : "Show key"} icon={show ? <EyeOff size={16} /> : <Eye size={16} />} onClick={() => setShow((s) => !s)} />
-                  <CopyButton text={key} label="Copy" />
+                  <Input
+                    readOnly
+                    value={show ? keyStatus : "•".repeat(24)}
+                    className="font-mono text-[14px]"
+                    aria-label="Provider credential location"
+                  />
+                  <Button
+                    aria-label={show ? "Hide" : "Show"}
+                    icon={show ? <EyeOff size={16} /> : <Eye size={16} />}
+                    onClick={() => setShow((s) => !s)}
+                  />
+                  <CopyButton text={keyStatus} label="Copy" />
                 </div>
               </Field>
               <Field label="Live API key" hint="Locked until the vendor checklist is complete."><Input readOnly disabled value="Not issued yet" /></Field>
