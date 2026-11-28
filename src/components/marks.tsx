@@ -6,19 +6,14 @@ import { cn } from "@/components/ui";
 import { BRAND } from "@/lib/brand";
 import { hash, seeded } from "@/lib/format";
 
-/* Wordmark: a globe inside an orbit — "your world, one wallet". The orbit is the one accent spark. */
+/* Wordmark: a G whose crossbar is the one accent spark. Geometric, legible down to 16px. */
 export function Logo({ className, tone = "ink", size = 26 }: { className?: string; tone?: "ink" | "paper"; size?: number }) {
   const c = tone === "ink" ? "text-ink" : "text-on-forest";
-  const cut = tone === "ink" ? "var(--color-paper)" : "var(--color-forest)";
   return (
     <span className={cn("inline-flex items-center gap-2 font-display font-semibold tracking-tight", c, className)} style={{ fontSize: size * 0.78 }}>
       <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden>
-        {/* Orbit drawn first so the globe overlaps it and reads as a solid body. */}
-        <ellipse cx="16" cy="16" rx="14.4" ry="5.6" fill="none" stroke="var(--color-accent)" strokeWidth="1.9" strokeLinecap="round" transform="rotate(-24 16 16)" />
-        <circle cx="16" cy="16" r="9" fill="currentColor" />
-        {/* Graticule, cut out of the globe in the page background colour. */}
-        <path d="M7.2 16h17.6" stroke={cut} strokeWidth="1.1" strokeOpacity=".55" />
-        <ellipse cx="16" cy="16" rx="4" ry="9" fill="none" stroke={cut} strokeWidth="1.1" strokeOpacity=".55" />
+        <path d="M24.46 12.92A9 9 0 1 0 24.46 19.08" fill="none" stroke="currentColor" strokeWidth="3.1" strokeLinecap="round" />
+        <path d="M15.8 16h8.9" stroke="var(--color-accent)" strokeWidth="3.1" strokeLinecap="round" />
       </svg>
       {BRAND.name}
     </span>
