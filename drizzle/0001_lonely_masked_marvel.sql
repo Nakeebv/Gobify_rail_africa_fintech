@@ -1,0 +1,3 @@
+ALTER TABLE "journal_lines" ADD CONSTRAINT "journal_lines_one_sided" CHECK (("journal_lines"."debit" > 0) <> ("journal_lines"."credit" > 0));--> statement-breakpoint
+ALTER TABLE "journal_lines" ADD CONSTRAINT "journal_lines_non_negative" CHECK ("journal_lines"."debit" >= 0 and "journal_lines"."credit" >= 0);--> statement-breakpoint
+ALTER TABLE "transactions" ADD CONSTRAINT "transactions_amount_positive" CHECK ("transactions"."amount" > 0);

@@ -1,0 +1,175 @@
+/* Hallmark · shape: ledger-desk (one rendered plug-and-coin object, everything else is paper and rules) · genre: modern-minimal · theme: custom · job: sign up · idea: "Crypto arrives, naira lands in a Nigerian bank, and a dollar card and account sit beside it." · vibe: "warm paper, forest ink, one orange spark"
+ * paper: oklch(96.4% 0.012 92) · accent: oklch(68% 0.19 45) · display: Bricolage Grotesque · body: Instrument Sans · hero: headline, one sentence, two actions on the left, a rendered plug meeting two coins on the right · nav: slim top bar with wordmark, five links, login and signup · footer: four plain link columns on forest · imagery: the product (a three.js object and app screens) · signature: a rendered orange plug seating itself into a naira and a dollar coin, plus a live rate calculator
+ * axes: paper/grotesque/vermilion · posture: restrained · contrast: pass · fold: pass · data: sample · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: S, admin tables are dense so rows use hairline rules instead of nested cards */
+@import "tailwindcss";
+
+@theme {
+  --color-paper: oklch(96.4% 0.012 92);
+  --color-paper-2: oklch(93.2% 0.016 92);
+  --color-paper-3: oklch(89.5% 0.02 92);
+  --color-surface: oklch(98.6% 0.006 92);
+  --color-ink: oklch(21% 0.035 165);
+  --color-ink-2: oklch(38% 0.03 165);
+  --color-muted: oklch(48% 0.022 160);
+  --color-rule: oklch(87% 0.018 92);
+  --color-forest: oklch(25% 0.055 165);
+  --color-forest-2: oklch(31% 0.06 165);
+  --color-forest-3: oklch(38% 0.06 165);
+  --color-on-forest: oklch(95% 0.015 92);
+  --color-on-forest-muted: oklch(78% 0.03 150);
+  --color-accent: oklch(68% 0.19 45);
+  --color-accent-strong: oklch(61% 0.2 42);
+  --color-accent-soft: oklch(94% 0.045 55);
+  --color-accent-ink: oklch(19% 0.04 40);
+  --color-focus: oklch(52% 0.16 255);
+  --color-success: oklch(47% 0.12 150);
+  --color-success-soft: oklch(93% 0.05 150);
+  --color-warn: oklch(46% 0.1 70);
+  --color-warn-soft: oklch(94% 0.07 85);
+  --color-error: oklch(50% 0.19 27);
+  --color-error-soft: oklch(94% 0.04 27);
+  --color-info: oklch(46% 0.13 250);
+  --color-info-soft: oklch(94% 0.03 250);
+  --color-usdt: oklch(62% 0.12 175);
+  --color-usdc: oklch(55% 0.15 255);
+  --color-ngn: oklch(48% 0.12 150);
+  --color-usd: oklch(32% 0.04 165);
+  --color-chain-tron: oklch(55% 0.2 27);
+  --color-chain-bsc: oklch(82% 0.15 90);
+  --color-chain-polygon: oklch(50% 0.2 295);
+  --color-chain-base: oklch(52% 0.2 260);
+  --color-chain-eth: oklch(45% 0.05 270);
+  --color-chain-sol: oklch(60% 0.15 190);
+  --color-brass: oklch(78% 0.12 85);
+  --color-brass-dark: oklch(60% 0.11 75);
+
+  --radius-panel: 14px;
+  --radius-ctl: 10px;
+  --shadow-lift: 0 1px 0 color-mix(in oklch, var(--color-ink) 6%, transparent), 0 12px 32px -16px color-mix(in oklch, var(--color-ink) 28%, transparent);
+  --shadow-pop: 0 24px 64px -24px color-mix(in oklch, var(--color-ink) 45%, transparent);
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@theme inline {
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --container: 1240px;
+  --gutter: 32px;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word;
+  min-width: 0;
+  text-wrap: balance;
+}
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  transition: none;
+}
+
+button,
+a,
+select,
+input,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.wrap {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+@media (max-width: 720px) {
+  :root {
+    --gutter: 20px;
+  }
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-paper-3) transparent;
+}
+
+/* Hairline grid used on marketing sections, one rule colour only */
+.rule-grid {
+  background-image: linear-gradient(var(--color-rule) 1px, transparent 1px), linear-gradient(90deg, var(--color-rule) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-position: -1px -1px;
+}
+
+@keyframes scan-sweep {
+  from {
+    transform: translateY(-10%);
+  }
+  to {
+    transform: translateY(110%);
+  }
+}
+
+@keyframes tick-in {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.scan-line {
+  animation: scan-sweep 2.2s var(--ease-out) infinite alternate;
+}
+
+.tick-in {
+  animation: tick-in 0.32s var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
