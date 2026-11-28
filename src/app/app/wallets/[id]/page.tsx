@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { isUuid } from "@/lib/ids";
 import { ArrowLeft } from "lucide-react";
 import { QR, WalletMark } from "@/components/marks";
 import { Button, CopyButton, EmptyState, KV, Notice, PageHeader, Panel } from "@/components/ui";
@@ -22,6 +23,7 @@ export default async function WalletDetail({ params }: { params: Promise<{ id: s
   if (!customer) redirect("/login");
 
   const { id } = await params;
+  if (!isUuid(id)) notFound();
   const wallets = await listWallets(customer.id);
   const wallet = wallets.find((w) => w.walletId === id);
   if (!wallet) notFound();

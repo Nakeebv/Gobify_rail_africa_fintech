@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { isUuid } from "@/lib/ids";
 import { ArrowLeft } from "lucide-react";
 import { Badge, Button, KV, Panel, PageHeader, StatusBadge, Timeline } from "@/components/ui";
 import { getCurrentCustomer } from "@/lib/auth/session";
@@ -28,6 +29,7 @@ export default async function TransferDetail({ params }: { params: Promise<{ id:
   if (!customer) redirect("/login");
 
   const { id } = await params;
+  if (!isUuid(id)) notFound();
   const result = await getCustomerTransaction(customer.id, id);
   if (!result) notFound();
 

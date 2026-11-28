@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { isUuid } from "@/lib/ids";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Button, KV, PageHeader, Panel, StatusBadge, Timeline } from "@/components/ui";
@@ -13,6 +14,8 @@ export const dynamic = "force-dynamic";
 /** Operator view of one transaction: state history and identifiers, read-only. */
 export default async function AdminTransferDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  // A non-UUID id would make Postgres raise a cast error and surface as 500.
+  if (!isUuid(id)) notFound();
 
   const [row] = await db
     .select({

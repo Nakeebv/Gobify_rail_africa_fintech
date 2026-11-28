@@ -1,45 +1,76 @@
-"use client";
+import Link from "next/link";
+import { Badge, EmptyState, PageHeader, Panel, StatusBadge } from "@/components/ui";
+import { StatStrip } from "@/components/admin";
+import { customerList, overviewMetrics } from "@/modules/administration/service";
+import { relTime } from "@/lib/format";
 
-import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import { Toolbar } from "@/components/admin";
-import { Avatar, Badge, Button, DataTable, EmptyState, PageHeader, Panel, SearchInput, Select, StatusBadge, useToast, type Column } from "@/components/ui";
-import { USERS, type UserRow } from "@/lib/data";
-import { ngn, relTime, usd } from "@/lib/format";
+export const dynamic = "force-dynamic";
 
-export default function AdminUsers() {
-  const router = useRouter();
-  const toast = useToast();
-  const [q, setQ] = useState("");
-  const [status, setStatus] = useState("all");
-  const [kyc, setKyc] = useState("all");
-  const [risk, setRisk] = useState("all");
-  const rows = useMemo(() => USERS.filter((u) => (status === "all" || u.status === status) && (kyc === "all" || u.kyc === kyc) && (risk === "all" || u.risk === risk) && (u.name + u.email + u.phone + u.id).toLowerCase().includes(q.toLowerCase())), [q, status, kyc, risk]);
-  const cols: Column<UserRow>[] = [
-    { key: "u", header: "Customer", render: (u) => <div className="flex items-center gap-3"><Avatar name={u.name} size={34} tone="paper" /><div className="min-w-0"><p className="font-medium">{u.name}</p><p className="truncate text-[13px] text-muted">{u.email}</p></div></div> },
-    { key: "t", header: "Tier", render: (u) => <Badge tone={u.tier >= 2 ? "success" : "neutral"}>Tier {u.tier}</Badge> },
-    { key: "k", header: "KYC", render: (u) => <StatusBadge status={u.kyc} /> },
-    { key: "s", header: "Status", render: (u) => <StatusBadge status={u.status} /> },
-    { key: "r", header: "Risk", render: (u) => <StatusBadge status={u.risk} /> },
-    { key: "v", header: "30 day volume", align: "right", render: (u) => <span className="num">{usd(u.volume30d, 0)}</span> },
-    { key: "n", header: "Naira balance", align: "right", render: (u) => <span className="num">{ngn(u.ngn, 0)}</span> },
-    { key: "j", header: "Joined", render: (u) => <span className="text-[13px] text-muted">{relTime(u.joined)}</span> },
-  ];
+/**
+ * Customer list.
+ *
+ * Live query. The previous version filtered a 16-row fixture array, so every
+ * figure here was invented and no row corresponded to a real account.
+ */
+export default async function AdminUsers() {
+  const [rows, metrics] = await Promise.all([customerList(100), overviewMetrics()]);
+
   return (
     <>
-      <PageHeader title="Customers" description={`${USERS.length} sandbox customers.`} actions={<Button onClick={() => toast({ title: "Export started", body: "Customer list will be emailed to you.", tone: "info" })}>Export list</Button>} />
+      <PageHeader title="Customers" description="Every account registered on the platform." />
+
+      <StatStrip
+        className="mb-6"
+        items={[
+          { label: "Total", value: metrics.customersTotal },
+          { label: "Verified", value: metrics.customersVerified },
+          { label: "Unverified", value: metrics.customersUnverified },
+          { label: "Wallets", value: metrics.walletsTotal },
+        ]}
+      />
+
       <Panel pad={false}>
-        <Toolbar>
-          <SearchInput value={q} onChange={setQ} placeholder="Name, email, phone or ID" className="min-w-[240px] flex-1" />
-          {[
-            { v: status, s: setStatus, l: "Status", o: ["active", "suspended", "in review"] },
-            { v: kyc, s: setKyc, l: "KYC", o: ["verified", "pending", "rejected"] },
-            { v: risk, s: setRisk, l: "Risk", o: ["low", "medium", "high"] },
-          ].map((f) => (
-            <div key={f.l} className="w-36"><Select value={f.v} onChange={(e) => f.s(e.target.value)} aria-label={f.l} className="h-10"><option value="all">{f.l}: all</option>{f.o.map((o) => <option key={o} value={o}>{o[0].toUpperCase() + o.slice(1)}</option>)}</Select></div>
-          ))}
-        </Toolbar>
-        <DataTable columns={cols} rows={rows} rowKey={(u) => u.id} onRowClick={(u) => router.push(`/admin/users/${u.id}`)} empty={<EmptyState title="No customers match" />} />
+        {rows.length === 0 ? (
+          <EmptyState title="No customers" body="Accounts appear here as people sign up." />
+        ) : (
+          <div className="thin-scroll overflow-x-auto">
+            <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-rule">
+                  {["Customer", "Status", "KYC", "Tier", "Joined"].map((h) => (
+                    <th key={h} className="whitespace-nowrap px-5 py-2.5 text-[13px] font-medium text-muted">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((c) => (
+                  <tr key={c.id} className="border-b border-rule/70 last:border-0 hover:bg-paper">
+                    <td className="px-5 py-3.5">
+                      <Link href={`/admin/users/${c.id}`} className="block">
+                        <p className="font-medium hover:underline">
+                          {c.firstName} {c.lastName}
+                        </p>
+                        <p className="text-[13px] text-muted">{c.email}</p>
+                      </Link>
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <StatusBadge status={c.status} />
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <Badge tone={c.kyc === "verified" ? "success" : c.kyc === "rejected" ? "error" : "warn"}>
+                        {c.kyc}
+                      </Badge>
+                    </td>
+                    <td className="px-5 py-3.5 text-ink-2">Tier {c.tier}</td>
+                    <td className="px-5 py-3.5 text-[13px] text-muted">{relTime(c.createdAt.toISOString())}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Panel>
     </>
   );

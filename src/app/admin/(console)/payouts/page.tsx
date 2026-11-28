@@ -1,52 +1,126 @@
-"use client";
-
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import Link from "next/link";
+import { EmptyState, PageHeader, Panel, StatusBadge } from "@/components/ui";
 import { StatStrip } from "@/components/admin";
-import { Button, ConfirmModal, DataTable, EmptyState, PageHeader, Panel, StatusBadge, Tabs, useToast, type Column } from "@/components/ui";
-import { TXS, USERS, type Tx } from "@/lib/data";
-import { dateTime, ngn, relTime } from "@/lib/format";
+import { db } from "@/db";
+import { customers, fiatPayouts } from "@/db/schema";
+import { desc, eq } from "drizzle-orm";
+import { dec, toFixed } from "@/lib/decimal";
+import { dateTime } from "@/lib/format";
+import { readProviderConfig, capabilityStatus } from "@/infrastructure/providers/blockradar";
 
-export default function AdminPayouts() {
-  const router = useRouter();
-  const toast = useToast();
-  const [tab, setTab] = useState("all");
-  const [state, setState] = useState<Record<string, Tx["status"]>>({});
-  const [confirm, setConfirm] = useState<null | { id: string; kind: "paid" | "reverse" }>(null);
-  const all = TXS.filter((t) => t.type === "ngn_payout").map((t) => ({ ...t, status: state[t.id] ?? t.status }));
-  const rows = all.filter((t) => tab === "all" || t.status === tab);
-  const set = (id: string, s: Tx["status"], title: string) => { setState((p) => ({ ...p, [id]: s })); toast({ title }); };
-  const cols: Column<Tx>[] = [
-    { key: "ref", header: "Reference", render: (t) => <span className="font-mono text-[13px] font-medium">{t.ref}</span> },
-    { key: "c", header: "Customer", render: (t) => USERS.find((u) => u.id === t.userId)?.name },
-    { key: "to", header: "Destination", render: (t) => <span className="text-ink-2">{t.counterparty}</span> },
-    { key: "s", header: "Status", render: (t) => <StatusBadge status={t.status} /> },
-    { key: "p", header: "Partner reference", render: (t) => <span className="font-mono text-[13px] text-muted">{t.status === "failed" ? "none" : `FNC-${t.ref.slice(-5)}`}</span> },
-    { key: "a", header: "Age", render: (t) => <span title={dateTime(t.createdAt)} className="text-[13px] text-muted">{relTime(t.createdAt)}</span> },
-    { key: "amt", header: "Amount", align: "right", render: (t) => <span className="num font-medium">{ngn(t.amount)}</span> },
-    {
-      key: "act",
-      header: "",
-      align: "right",
-      render: (t) => (
-        <div className="flex justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
-          {(t.status === "failed" || t.status === "processing") && <Button size="sm" onClick={() => set(t.id, "processing", `Retry queued for ${t.ref}`)}>Retry</Button>}
-          {t.status === "processing" && <Button size="sm" onClick={() => setConfirm({ id: t.id, kind: "paid" })}>Mark paid</Button>}
-          {t.status === "failed" && <Button size="sm" variant="ghost" onClick={() => setConfirm({ id: t.id, kind: "reverse" })}>Reverse</Button>}
-        </div>
-      ),
-    },
-  ];
+export const dynamic = "force-dynamic";
+
+/**
+ * Naira payouts.
+ *
+ * Live query against `fiat_payouts`, which is empty until the fiat corridor is
+ * approved and enabled. The previous version listed twelve invented payouts and
+ * offered retry/mark-paid/reverse buttons that only mutated component state.
+ */
+export default async function AdminPayouts() {
+  const rows = await db
+    .select({
+      id: fiatPayouts.id,
+      transactionId: fiatPayouts.transactionId,
+      fiatAmount: fiatPayouts.fiatAmount,
+      fiatCurrency: fiatPayouts.fiatCurrency,
+      sourceAsset: fiatPayouts.sourceAsset,
+      sourceAmount: fiatPayouts.sourceAmount,
+      providerReference: fiatPayouts.providerReference,
+      createdAt: fiatPayouts.createdAt,
+      email: customers.email,
+    })
+    .from(fiatPayouts)
+    .leftJoin(customers, eq(customers.id, fiatPayouts.customerId))
+    .orderBy(desc(fiatPayouts.createdAt))
+    .limit(100);
+
+  const config = readProviderConfig();
+  const corridor = capabilityStatus("fiat.execute", config);
+  const total = rows.reduce((acc, r) => {
+    const value = dec(r.fiatAmount ?? "0");
+    return { units: acc.units + value.units };
+  }, { units: 0n });
+
   return (
     <>
-      <PageHeader title="Naira payouts" description="Payouts from the business account to customers' banks." actions={<Button variant="dark" onClick={() => toast({ title: "Float top up requested", body: "Finance will move funds to Fincra.", tone: "info" })}>Top up float</Button>} />
-      <StatStrip className="mb-6" items={[{ label: "Payout float", value: ngn(96372500, 0), hint: "at Fincra, test" }, { label: "In flight", value: ngn(all.filter((t) => t.status === "processing").reduce((s, t) => s + t.amount, 0), 0) }, { label: "Failed today", value: all.filter((t) => t.status === "failed").length }, { label: "Success rate", value: `${Math.round((all.filter((t) => t.status === "completed").length / all.length) * 100)}%` }]} />
+      <PageHeader
+        title="Naira payouts"
+        description="Off-ramp payouts from stablecoin to a Nigerian bank account."
+      />
+
+      {corridor !== "ready" && (
+        <div className="mb-6 rounded-panel border border-rule bg-surface p-5">
+          <p className="text-sm font-medium">The NGN payout corridor is {corridor.replace(/_/g, " ")}</p>
+          <p className="mt-1 text-[13px] text-muted">
+            {corridor === "requires_approval"
+              ? "Blockradar must approve this business for the Nigerian corridor before any payout can be created. Approval cannot be granted from inside Globify."
+              : "The provider connection is disabled in this environment, so no payout can be created."}
+          </p>
+        </div>
+      )}
+
+      <StatStrip
+        className="mb-6"
+        items={[
+          { label: "Payouts", value: rows.length },
+          { label: "Total paid out", value: `₦${toFixed(total, 2)}` },
+          { label: "Corridor", value: corridor.replace(/_/g, " ") },
+          { label: "Environment", value: config.environment },
+        ]}
+      />
+
       <Panel pad={false}>
-        <Tabs value={tab} onChange={setTab} className="px-3" tabs={[{ id: "all", label: "All", count: all.length }, { id: "processing", label: "Processing" }, { id: "failed", label: "Failed" }, { id: "completed", label: "Completed" }, { id: "reversed", label: "Reversed" }]} />
-        <DataTable columns={cols} rows={rows} rowKey={(t) => t.id} onRowClick={(t) => router.push(`/admin/transfers/${t.id}`)} empty={<EmptyState title="No payouts here" />} />
+        {rows.length === 0 ? (
+          <EmptyState
+            title="No payouts yet"
+            body="Once the corridor is approved and a customer cashes out, each payout appears here with its provider reference and status."
+          />
+        ) : (
+          <div className="thin-scroll overflow-x-auto">
+            <table className="w-full min-w-[820px] border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-rule">
+                  {["Created", "Customer", "Amount", "Source", "Provider ref", "Transaction"].map((h, i) => (
+                    <th
+                      key={h}
+                      className={`whitespace-nowrap px-5 py-2.5 text-[13px] font-medium text-muted ${i === 2 ? "text-right" : ""}`}
+                    >
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id} className="border-b border-rule/70 last:border-0">
+                    <td className="num whitespace-nowrap px-5 py-3.5 text-[13px] text-muted">
+                      {dateTime(r.createdAt.toISOString())}
+                    </td>
+                    <td className="px-5 py-3.5">{r.email ?? "—"}</td>
+                    <td className="num whitespace-nowrap px-5 py-3.5 text-right font-medium">
+                      ₦{toFixed(dec(r.fiatAmount ?? "0"), 2)}
+                    </td>
+                    <td className="num px-5 py-3.5 text-[13px] text-muted">
+                      {toFixed(dec(r.sourceAmount), 2)} {r.sourceAsset}
+                    </td>
+                    <td className="px-5 py-3.5 font-mono text-[12px]">{r.providerReference ?? "—"}</td>
+                    <td className="px-5 py-3.5">
+                      {r.transactionId ? (
+                        <Link href={`/admin/transfers/${r.transactionId}`} className="underline underline-offset-4">
+                          Open
+                        </Link>
+                      ) : (
+                        <StatusBadge status="pending" />
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Panel>
-      <ConfirmModal open={confirm?.kind === "paid"} onClose={() => setConfirm(null)} title="Mark as paid manually?" body="Only do this after you have seen the credit on the partner statement. The ledger will close the payout." confirmLabel="Mark paid" onConfirm={() => confirm && set(confirm.id, "completed", "Marked as paid")} />
-      <ConfirmModal open={confirm?.kind === "reverse"} onClose={() => setConfirm(null)} title="Reverse to the customer?" body="The naira returns to the customer's balance and a reversing journal is booked." danger confirmLabel="Reverse" onConfirm={() => confirm && set(confirm.id, "reversed", "Payout reversed")} />
     </>
   );
 }
