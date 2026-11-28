@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { CardVisual } from "@/components/CardVisual";
-import { Badge, Button, PageHeader, Panel, Progress, Toggle, useToast } from "@/components/ui";
+import { Badge, Button, Notice, PageHeader, Panel, Progress, Toggle, useToast } from "@/components/ui";
 import { CARDS, ME } from "@/lib/data";
 import { usd } from "@/lib/format";
 import { Reveal } from "@/components/marks";
@@ -15,6 +15,10 @@ export default function CardsPage() {
   return (
     <>
       <PageHeader title="Cards" description="Virtual dollar cards. Choose a US or Nigerian billing address when you create one." actions={<Button variant="primary" icon={<Plus size={16} />} href="/app/cards/new">New card</Button>} />
+      <Notice tone="warn" title="This product is not available yet">
+        Cards are outside the current release. Nothing on this page can issue, fund or authorise a
+        card, and no balance shown here is real.
+      </Notice>
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
         {CARDS.map((c, i) => (
           <Reveal key={c.id} delay={i * 0.07}>

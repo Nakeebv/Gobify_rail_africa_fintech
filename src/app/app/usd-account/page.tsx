@@ -37,6 +37,12 @@ export default function UsdAccountPage() {
   return (
     <>
       <PageHeader title="USD account" description="Receive ACH and wire payments like a US bank account." actions={<><Button variant="dark" onClick={() => setModal("add")}>Add money</Button><Button icon={<ArrowRightLeft size={16} />} onClick={() => setModal("convert")}>Convert to naira</Button><Button icon={<Send size={16} />} onClick={() => setModal("wire")}>Send a wire</Button></>} />
+      <div className="mb-6">
+        <Notice tone="warn" title="This product is not available yet">
+          The USD account is outside the current release. The details below are samples; no account
+          number has been issued and no wire can be received or sent.
+        </Notice>
+      </div>
       <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr]">
         <div className="space-y-6">
           <Panel>

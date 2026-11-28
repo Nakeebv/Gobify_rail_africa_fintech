@@ -46,7 +46,7 @@ import { ngn, relTime } from "@/lib/format";
 import { BRAND } from "@/lib/brand";
 import { logoutAction, staffLogoutAction } from "@/lib/auth/actions";
 
-type NavItem = { href: string; label: string; icon: LucideIcon; badge?: string; exact?: boolean };
+type NavItem = { href: string; label: string; icon: LucideIcon; badge?: string; exact?: boolean; soon?: boolean };
 type NavGroup = { title?: string; items: NavItem[] };
 
 const USER_NAV: NavGroup[] = [
@@ -65,8 +65,8 @@ const USER_NAV: NavGroup[] = [
   {
     title: "Spend",
     items: [
-      { href: "/app/cards", label: "Cards", icon: CreditCard },
-      { href: "/app/usd-account", label: "USD account", icon: Landmark },
+      { href: "/app/cards", label: "Cards", icon: CreditCard, soon: true },
+      { href: "/app/usd-account", label: "USD account", icon: Landmark, soon: true },
     ],
   },
   {
@@ -148,6 +148,11 @@ function SideNav({ groups, dark, onNavigate }: { groups: NavGroup[]; dark?: bool
                     {!active && <span className={cn("absolute inset-0 rounded-ctl opacity-0 transition-opacity hover:opacity-100", dark ? "bg-forest-2/50" : "bg-paper-2")} />}
                     <Icon size={18} className="relative" />
                     <span className="relative flex-1">{it.label}</span>
+                    {it.soon && (
+                      <span className="relative rounded-full border border-rule px-1.5 text-[10px] font-medium uppercase tracking-wide text-muted">
+                        Soon
+                      </span>
+                    )}
                     {it.badge && it.badge !== "0" && <span className="relative rounded-full bg-accent px-1.5 text-[11px] font-semibold text-accent-ink">{it.badge}</span>}
                   </Link>
                 </li>

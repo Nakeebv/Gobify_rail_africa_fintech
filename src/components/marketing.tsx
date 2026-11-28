@@ -25,10 +25,10 @@ export function Count({ value, format, className }: { value: number; format: (n:
 
 const LINKS = [
   { href: "/#rate", label: "Convert" },
-  { href: "/#cards", label: "Cards" },
-  { href: "/#usd", label: "USD account" },
+  { href: "/#assets", label: "Assets" },
   { href: "/pricing", label: "Pricing" },
   { href: "/security", label: "Security" },
+  { href: "/help", label: "Help" },
 ];
 
 export function MarketingNav() {
@@ -90,10 +90,10 @@ export function MarketingNav() {
 
 export function MarketingFooter() {
   const cols = [
-    { title: "Product", links: [{ l: "Convert", h: "/#rate" }, { l: "Virtual card", h: "/#cards" }, { l: "USD account", h: "/#usd" }, { l: "Pricing", h: "/pricing" }] },
-    { title: "Company", links: [{ l: "Security", h: "/security" }, { l: "Help centre", h: "/help" }, { l: "Contact support", h: "/help#contact" }] },
+    { title: "Product", links: [{ l: "Convert", h: "/#rate" }, { l: "Supported assets", h: "/#assets" }, { l: "Pricing", h: "/pricing" }, { l: "Help centre", h: "/help" }] },
+    { title: "Company", links: [{ l: "Security", h: "/security" }, { l: "Contact support", h: "/help#contact" }, { l: "Team sign in", h: "/admin/login" }] },
     { title: "Legal", links: [{ l: "Terms of service", h: "/legal/terms" }, { l: "Privacy policy", h: "/legal/privacy" }, { l: "Risk disclosure", h: "/legal/risk" }] },
-    { title: "Account", links: [{ l: "Log in", h: "/login" }, { l: "Open an account", h: "/signup" }, { l: "Team sign in", h: "/admin/login" }] },
+    { title: "Account", links: [{ l: "Log in", h: "/login" }, { l: "Open an account", h: "/signup" }] },
   ];
   return (
     <footer className="bg-forest text-on-forest">
@@ -101,7 +101,7 @@ export function MarketingFooter() {
         <div className="grid gap-12 md:grid-cols-[1.3fr_repeat(4,1fr)]">
           <div>
             <Logo tone="paper" size={30} />
-            <p className="mt-4 max-w-xs text-sm text-on-forest-muted">Crypto to naira, a dollar card and a US account, built for Nigeria.</p>
+            <p className="mt-4 max-w-xs text-sm text-on-forest-muted">A multi-asset wallet with conversion to naira, built for Nigeria.</p>
           </div>
           {cols.map((c) => (
             <div key={c.title}>
@@ -255,9 +255,8 @@ export function HeroTags() {
     <div className="pointer-events-none absolute inset-x-5 bottom-5 flex flex-wrap items-center justify-between gap-2">
       <div className="flex items-center gap-2 rounded-full bg-forest-2/80 py-1.5 pl-1.5 pr-4 text-sm text-on-forest">
         <AssetMark sym="USDT" size={26} />
-        USDT
-        <ChainMark chain="tron" size={16} />
-        <span className="text-on-forest-muted">Tron</span>
+        USDT &amp; USDC
+        <span className="text-on-forest-muted">4 networks</span>
       </div>
       <ArrowRight className="text-accent" size={20} aria-hidden />
       <div className="flex items-center gap-2 rounded-full bg-forest-2/80 py-1.5 pl-1.5 pr-4 text-sm text-on-forest">

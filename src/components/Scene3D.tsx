@@ -76,63 +76,63 @@ function Coin({ glyph, bg, fg, position, rotation = [0, 0, 0], radius = 0.72, ph
   );
 }
 
-function Cable() {
-  const geo = useMemo(() => {
-    const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(-1.5, 0, 0), new THREE.Vector3(-2.1, -0.15, 0.05), new THREE.Vector3(-2.5, -0.9, 0.1), new THREE.Vector3(-3.2, -1.5, 0)]);
-    return new THREE.TubeGeometry(curve, 48, 0.12, 14, false);
-  }, []);
-  useEffect(() => () => geo.dispose(), [geo]);
-  return (
-    <mesh geometry={geo}>
-      <meshStandardMaterial color={C.ink} roughness={0.55} metalness={0.1} />
-    </mesh>
-  );
-}
-
-function PlugRig({ still }: { still: boolean }) {
+/**
+ * Hero object: a dark globe with one accent orbit and three asset coins.
+ *
+ * Replaces the plug-on-a-cable, which carried the previous brand's "plug in"
+ * metaphor. The composition stays calm: one body, one accent ring, three
+ * coins turning at different radii so the grouping never reads as a logo lockup.
+ */
+function GlobeRig({ still }: { still: boolean }) {
   const group = useRef<THREE.Group>(null);
-  const plug = useRef<THREE.Group>(null);
+  const orbits = useRef<THREE.Group>(null);
+
   useFrame(({ pointer, clock }) => {
     if (still) return;
     if (group.current) {
-      group.current.rotation.y = THREE.MathUtils.lerp(group.current.rotation.y, pointer.x * 0.35, 0.05);
-      group.current.rotation.x = THREE.MathUtils.lerp(group.current.rotation.x, -pointer.y * 0.18, 0.05);
+      group.current.rotation.y = THREE.MathUtils.lerp(group.current.rotation.y, pointer.x * 0.3, 0.05);
+      group.current.rotation.x = THREE.MathUtils.lerp(group.current.rotation.x, -pointer.y * 0.15, 0.05);
     }
-    if (plug.current) {
-      // the plug seats itself into the coins on a slow loop
-      plug.current.position.x = -0.5 + Math.sin(clock.elapsedTime * 0.8) * 0.12;
-    }
+    if (orbits.current) orbits.current.rotation.y = clock.elapsedTime * 0.22;
   });
-  const brass = <meshStandardMaterial color={C.brass} metalness={1} roughness={0.22} />;
+
+  const coins: { glyph: string; bg: string; fg: string; angle: number; radius: number; y: number; size: number }[] = [
+    { glyph: "₦", bg: "#1c4a35", fg: "#f1ecdc", angle: 0.2, radius: 1.78, y: 0.2, size: 0.4 },
+    { glyph: "$", bg: "#f1ecdc", fg: "#1c4a35", angle: Math.PI * 0.74, radius: 1.95, y: -0.34, size: 0.36 },
+    { glyph: "₮", bg: "#2fa68c", fg: "#f1ecdc", angle: Math.PI * 1.36, radius: 1.85, y: 0.5, size: 0.32 },
+  ];
+
   return (
-    <group ref={group} scale={0.92}>
-      <group ref={plug} position={[-0.5, 0, 0]} rotation={[0, 0, 0]}>
-        <RoundedBox args={[1.35, 1.55, 1.05]} radius={0.3} smoothness={8} position={[-0.6, 0, 0]}>
-          <meshPhysicalMaterial color={C.accent} roughness={0.32} clearcoat={0.8} clearcoatRoughness={0.25} />
-        </RoundedBox>
-        <RoundedBox args={[0.34, 1.0, 1.1]} radius={0.12} smoothness={6} position={[0.12, 0, 0]}>
-          <meshStandardMaterial color={C.forest} roughness={0.5} metalness={0.2} />
-        </RoundedBox>
-        <mesh position={[0.62, 0.32, 0]}>
-          <boxGeometry args={[0.8, 0.13, 0.36]} />
-          {brass}
-        </mesh>
-        <mesh position={[0.62, -0.32, 0]}>
-          <boxGeometry args={[0.8, 0.13, 0.36]} />
-          {brass}
-        </mesh>
-        <mesh position={[-0.6, 0.2, 0.531]}>
-          <planeGeometry args={[0.7, 0.05]} />
-          <meshBasicMaterial color={C.accentDeep} />
-        </mesh>
-        <mesh position={[-0.6, 0.02, 0.531]}>
-          <planeGeometry args={[0.7, 0.05]} />
-          <meshBasicMaterial color={C.accentDeep} />
-        </mesh>
-        <Cable />
+    <group ref={group} scale={0.82}>
+      {/* Body */}
+      <mesh>
+        <sphereGeometry args={[0.92, 64, 64]} />
+        {/* Brighter than the page forest so the body reads as a glass globe, not a black ball. */}
+        <meshStandardMaterial color={C.forest3} metalness={0.22} roughness={0.38} />
+      </mesh>
+
+      {/* One accent orbit, tilted so it never reads as a flat halo */}
+      <mesh rotation={[Math.PI / 2.35, 0.22, 0]}>
+        <torusGeometry args={[1.4, 0.026, 12, 160]} />
+        <meshStandardMaterial color={C.accent} metalness={0.5} roughness={0.3} />
+      </mesh>
+
+      {/* Asset coins riding the orbit */}
+      <group ref={orbits}>
+        {coins.map((c) => (
+          <group key={c.glyph} position={[Math.cos(c.angle) * c.radius, c.y, Math.sin(c.angle) * c.radius]}>
+            <Coin
+              glyph={c.glyph}
+              bg={c.bg}
+              fg={c.fg}
+              position={[0, 0, 0]}
+              radius={c.size}
+              phase={c.angle}
+              still={still}
+            />
+          </group>
+        ))}
       </group>
-      <Coin glyph="₦" bg="#1c4a35" fg="#f1ecdc" position={[1.55, 0.05, -0.6]} radius={0.82} phase={1.6} still={still} />
-      <Coin glyph="$" bg="#f1ecdc" fg="#1c4a35" position={[1.2, 0.18, 0.15]} rotation={[0, -0.25, 0]} radius={0.72} phase={0} still={still} />
     </group>
   );
 }
@@ -171,7 +171,7 @@ export default function Scene3D({ variant = "hero" }: { variant?: "hero" | "coin
     <Canvas
       dpr={[1, 2]}
       frameloop={still ? "demand" : "always"}
-      camera={{ position: variant === "hero" ? [0, 0.2, 7.2] : [0, 0.6, 5], fov: variant === "hero" ? 34 : 36 }}
+      camera={{ position: variant === "hero" ? [0, 0.25, 8.3] : [0, 0.6, 5], fov: variant === "hero" ? 34 : 36 }}
       gl={{ antialias: true, alpha: true }}
       style={{ width: "100%", height: "100%" }}
     >
@@ -183,7 +183,7 @@ export default function Scene3D({ variant = "hero" }: { variant?: "hero" | "coin
         <Lightformer form="rect" intensity={1.5} position={[5, -1, 3]} scale={[2, 5, 1]} color="#d6f2e4" />
         <Lightformer form="ring" intensity={2} position={[0, 0, -4]} scale={5} color="#ffffff" />
       </Environment>
-      {variant === "hero" ? <PlugRig still={still} /> : <CoinStack still={still} />}
+      {variant === "hero" ? <GlobeRig still={still} /> : <CoinStack still={still} />}
       <ContactShadows position={[0, -1.35, 0]} opacity={0.35} scale={9} blur={2.6} far={3} color="#10261b" />
     </Canvas>
   );

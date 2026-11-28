@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui";
-import { RailTag, Reveal } from "@/components/marks";
+import { AssetMark, RailTag, Reveal } from "@/components/marks";
 import { Scene3DView } from "@/components/SceneLoader";
 import { CardRegionDemo, HeroTags, RateCalculator } from "@/components/marketing";
 import { FaqList, HowItWorks, SecurityRows, UsdPanel } from "@/components/landing";
@@ -12,11 +12,11 @@ export default function Home() {
       <section className="wrap grid items-center gap-10 pb-16 pt-8 lg:min-h-[calc(100svh-72px)] lg:grid-cols-[1fr_1.05fr] lg:gap-14 lg:pb-12 lg:pt-4">
         <div className="min-w-0">
           <h1 className="text-[clamp(2.75rem,5.6vw,5.25rem)] font-semibold leading-[0.98]">
-            Crypto in.
+            Your money.
             <br />
-            Naira in your bank.
+            Your world. One wallet.
           </h1>
-          <p className="mt-6 max-w-md text-[clamp(1.05rem,1vw+0.8rem,1.3rem)] text-ink-2">A wallet for every account, a rate you can lock, and payout to any Nigerian bank.</p>
+          <p className="mt-6 max-w-md text-[clamp(1.05rem,1vw+0.8rem,1.3rem)] text-ink-2">Receive, hold and send supported stablecoins across chains, then cash out to any Nigerian bank.</p>
           <div className="mt-9 flex flex-wrap gap-3">
             <Button variant="primary" size="lg" href="/signup" iconRight={<ArrowRight size={18} />}>
               Open an account
@@ -58,12 +58,58 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Supported assets — sourced from what the provider actually supports */}
+      <section id="assets" className="border-t border-rule py-20 sm:py-28">
+        <div className="wrap">
+          <Reveal className="mb-12 max-w-xl">
+            <RailTag>Supported assets</RailTag>
+            <h2 className="mt-5 text-[clamp(2rem,3.4vw,3.25rem)] font-semibold leading-[1.05]">Stablecoins on the networks you already use.</h2>
+            <p className="mt-5 text-lg text-ink-2">
+              Each asset is held per network. Send only the network you selected — an address is
+              never shared across chains.
+            </p>
+          </Reveal>
+          <div className="grid gap-px overflow-hidden rounded-panel border border-rule bg-rule sm:grid-cols-2">
+            {[
+              { sym: "USDT", chains: ["Ethereum", "BNB Smart Chain", "Polygon", "Tron"] },
+              { sym: "USDC", chains: ["Ethereum", "BNB Smart Chain", "Polygon", "Base"] },
+            ].map((row) => (
+              <div key={row.sym} className="bg-surface p-7">
+                <div className="flex items-center gap-3">
+                  <AssetMark sym={row.sym} size={34} />
+                  <p className="font-display text-xl font-semibold">{row.sym}</p>
+                </div>
+                <ul className="mt-5 space-y-2.5">
+                  {row.chains.map((c) => (
+                    <li key={c} className="flex items-center gap-3 text-[15px] text-ink-2">
+                      <span className="size-1.5 rounded-full bg-accent" aria-hidden />
+                      {c}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <p className="mt-6 max-w-2xl text-[13px] text-muted">
+            Naira payouts are currently available from Ethereum, Base and Polygon. Deposits and
+            withdrawals on Tron and BNB Smart Chain work, but cashing out to a bank from those
+            networks is not yet enabled.
+          </p>
+        </div>
+      </section>
+
       {/* Cards */}
       <section id="cards" className="border-t border-rule py-20 sm:py-28">
         <div className="wrap">
           <Reveal className="mb-12 max-w-xl">
-            <RailTag>Virtual card</RailTag>
-            <h2 className="mt-5 text-[clamp(2rem,3.4vw,3.25rem)] font-semibold leading-[1.05]">One dollar card, two billing addresses.</h2>
+            <RailTag>
+              <span className="text-muted">Planned · Virtual card</span>
+            </RailTag>
+            <h2 className="mt-5 text-[clamp(2rem,3.4vw,3.25rem)] font-semibold leading-[1.05] text-muted">One dollar card, two billing addresses.</h2>
+            <p className="mt-5 max-w-lg text-[15px] text-muted">
+              Not available yet. Card issuance is not part of the current release and is shown here
+              so you know what is coming, not as something you can open today.
+            </p>
           </Reveal>
           <CardRegionDemo />
         </div>
@@ -74,13 +120,13 @@ export default function Home() {
         <div className="wrap grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
           <Reveal>
             <RailTag>
-              <span className="text-on-forest">USD account</span>
+              <span className="text-on-forest-muted">Planned · USD account</span>
             </RailTag>
-            <h2 className="mt-5 text-[clamp(2rem,3.4vw,3.25rem)] font-semibold leading-[1.05]">Get paid in dollars like a US bank would.</h2>
-            <p className="mt-5 max-w-md text-lg text-on-forest-muted">Receive ACH and wire payments, then spend with the card or convert to naira.</p>
+            <h2 className="mt-5 text-[clamp(2rem,3.4vw,3.25rem)] font-semibold leading-[1.05] text-on-forest-muted">Get paid in dollars like a US bank would.</h2>
+            <p className="mt-5 max-w-md text-lg text-on-forest-muted">Not available yet, and outside this release. It is listed so the roadmap is honest.</p>
             <div className="mt-8">
-              <Button variant="light" size="lg" href="/signup">
-                Request an account
+              <Button variant="light" size="lg" href="/#assets">
+                See supported assets
               </Button>
             </div>
           </Reveal>
