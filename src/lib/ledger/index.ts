@@ -17,6 +17,7 @@
  * corrupting a balance.
  */
 import { and, eq, inArray, sql } from "drizzle-orm";
+import { dec, sub, toString } from "@/lib/decimal";
 import { db } from "@/db";
 import { journalEntries, journalLines, ledgerAccounts } from "@/db/schema";
 
@@ -183,11 +184,20 @@ export async function accountBalance(accountId: string): Promise<string> {
     .groupBy(ledgerAccounts.type);
 
   if (!row) return "0";
+  return naturalBalance(row.type, row.debit, row.credit);
+}
 
-  const debit = Number(row.debit);
-  const credit = Number(row.credit);
-  const normal = row.type === "asset" || row.type === "expense" ? debit - credit : credit - debit;
-  return normal.toFixed(18).replace(/\.?0+$/, "") || "0";
+/**
+ * Signed balance in the account's natural direction.
+ *
+ * Uses exact decimal arithmetic: an earlier version converted to Number here,
+ * which silently destroyed precision beyond ~15 significant digits. Sums are
+ * performed on the string values returned by Postgres.
+ */
+function naturalBalance(type: string, debitRaw: string, creditRaw: string): string {
+  const debit = dec(debitRaw);
+  const credit = dec(creditRaw);
+  return toString(type === "asset" || type === "expense" ? sub(debit, credit) : sub(credit, debit));
 }
 
 /** Balances for a set of account codes, for statement and trial-balance views. */
@@ -208,10 +218,7 @@ export async function balancesByCode(codes: string[]): Promise<Record<string, st
 
   const out: Record<string, string> = {};
   for (const row of rows) {
-    const debit = Number(row.debit);
-    const credit = Number(row.credit);
-    const normal = row.type === "asset" || row.type === "expense" ? debit - credit : credit - debit;
-    out[row.code] = normal.toFixed(18).replace(/\.?0+$/, "") || "0";
+    out[row.code] = naturalBalance(row.type, row.debit, row.credit);
   }
   return out;
 }

@@ -1,0 +1,15 @@
+import { chromium } from "playwright-core";
+const B = "http://127.0.0.1:3100";
+const b = await chromium.launch({ channel: "chrome", headless: true });
+const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: "reduce" });
+const p = await ctx.newPage();
+await p.goto(`${B}/login`, { waitUntil: "networkidle" });
+await p.fill('input[name="email"]', "demo@globify.app");
+await p.fill('input[name="password"]', "Globify#2026");
+await p.click('button[type="submit"]');
+await p.waitForFunction(() => location.pathname === "/app", null, { timeout: 15000 });
+await p.goto(`${B}/app/receive`, { waitUntil: "networkidle" });
+await p.waitForTimeout(700);
+await p.screenshot({ path: "/tmp/globify-shots/30-receive-gated.png" });
+console.log("ok");
+await b.close();
