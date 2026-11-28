@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { AssetMark, WalletMark } from "@/components/marks";
 import { Button, CopyButton, Field, Modal, Notice, PageHeader, Panel, Select, useToast } from "@/components/ui";
+import { BRAND } from "@/lib/brand";
 import { CHAINS, NGN_BALANCE, SUPPORTED_ASSETS, WALLETS, MARKET, sellRate, type ChainId, type Wallet } from "@/lib/data";
 import { crypto, ngn, shortAddr } from "@/lib/format";
 
@@ -111,7 +112,7 @@ export default function WalletsPage() {
           {[
             ["Bank", "Wema Bank"],
             ["Account number", "7821004551"],
-            ["Account name", "YANGAPLUG / ADAEZE OKONKWO"],
+            ["Account name", `${BRAND.name.toUpperCase()} / ADAEZE OKONKWO`],
           ].map(([k, v]) => (
             <div key={k} className="flex items-center justify-between gap-3 py-3">
               <div>

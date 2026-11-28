@@ -7,6 +7,7 @@ import { Camera, Check, ScanFace, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/marks";
 import { Button, Checkbox, Field, Input, Notice, OtpInput, Segmented, Select, Steps, cn } from "@/components/ui";
+import { BRAND } from "@/lib/brand";
 
 const STATES = ["Abia", "Abuja FCT", "Anambra", "Delta", "Edo", "Enugu", "Kaduna", "Kano", "Kwara", "Lagos", "Ogun", "Oyo", "Rivers"];
 const steps = ["Identity", "Selfie", "Address", "PIN", "Done"];
@@ -85,7 +86,7 @@ export default function Onboarding() {
                     <Input type="date" value={dob} onChange={(e) => setDob(e.target.value)} />
                   </Field>
                   <Checkbox checked={consent} onChange={setConsent}>
-                    I allow Yangaplug to verify this number with the issuing authority.
+                    I allow {BRAND.name} to verify this number with the issuing authority.
                   </Checkbox>
                   {err && <p className="text-[13px] text-error">{err}</p>}
                   {lookup === "ok" && <Notice tone="success" title="Record found">Name on record: ADAEZE OKONKWO. It matches your sign-up name.</Notice>}

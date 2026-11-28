@@ -3,6 +3,7 @@
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { Badge, Button, ConfirmModal, CopyButton, Field, Input, Notice, PageHeader, Panel, Select, Tabs, Textarea, Toggle, useToast } from "@/components/ui";
+import { BRAND } from "@/lib/brand";
 
 type Tab = "keys" | "security" | "business" | "alerts";
 
@@ -39,7 +40,7 @@ export default function AdminSettings() {
           </Panel>
           <Panel title="Webhook endpoint">
             <div className="space-y-4">
-              <Field label="Endpoint URL"><Input defaultValue="https://api.yangaplug.com/webhooks/blockradar" /></Field>
+              <Field label="Endpoint URL"><Input defaultValue={`https://api.${BRAND.domain}/webhooks/blockradar`} /></Field>
               <Field label="Signing secret" hint="Every delivery is rejected unless its signature matches."><div className="flex gap-2"><Input readOnly value="whsec_••••••••••••••••••••" className="font-mono text-[14px]" /><Button onClick={() => setRotate("secret")}>Rotate</Button></div></Field>
               <div className="flex gap-2"><Button variant="dark" onClick={() => toast({ title: "Endpoint saved" })}>Save</Button><Button href="/admin/webhooks">View deliveries</Button></div>
             </div>
@@ -66,10 +67,10 @@ export default function AdminSettings() {
       {tab === "business" && (
         <Panel title="Business details" className="max-w-2xl">
           <div className="space-y-4">
-            <Field label="Company name"><Input defaultValue="Yangaplug Technologies Ltd" /></Field>
+            <Field label="Company name"><Input defaultValue={BRAND.company} readOnly /></Field>
             <Field label="RC number"><Input placeholder="Add after CAC registration" /></Field>
-            <Field label="Support email"><Input type="email" defaultValue="support@yangaplug.com" /></Field>
-            <Field label="Compliance contact"><Input type="email" defaultValue="compliance@yangaplug.com" /></Field>
+            <Field label="Support email"><Input type="email" defaultValue={BRAND.supportEmail} /></Field>
+            <Field label="Compliance contact"><Input type="email" defaultValue={BRAND.complianceEmail} /></Field>
             <div className="flex items-center justify-between rounded-ctl bg-paper-2 px-4 py-3"><div><p className="text-sm font-medium">Maintenance mode</p><p className="text-[13px] text-muted">Show customers a notice and pause new actions</p></div><Toggle checked={maint} label="Maintenance mode" onChange={(v) => { setMaint(v); toast({ title: v ? "Maintenance mode on" : "Maintenance mode off", tone: "info" }); }} /></div>
             <Button variant="dark" onClick={() => toast({ title: "Business details saved" })}>Save</Button>
           </div>
@@ -77,7 +78,7 @@ export default function AdminSettings() {
       )}
 
       {tab === "alerts" && (
-        <Panel title="Email alerts" description="Sent to operations@yangaplug.com" className="max-w-2xl" pad={false}>
+        <Panel title="Email alerts" description={`Sent to ${BRAND.opsEmail}`} className="max-w-2xl" pad={false}>
           <ul className="divide-y divide-rule">
             {([["breaks", "Reconciliation breaks"], ["failed", "Failed payouts"], ["gas", "Low gas on a master wallet"], ["kyc", "Every new KYC case"], ["aml", "High severity AML alerts"]] as const).map(([k, l]) => (
               <li key={k} className="flex items-center justify-between px-5 py-4"><span className="text-sm font-medium">{l}</span><Toggle checked={alerts[k]} label={l} onChange={(v) => setAlerts({ ...alerts, [k]: v })} /></li>

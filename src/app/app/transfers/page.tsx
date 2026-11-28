@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { TxTable } from "@/components/txui";
 import { Button, EmptyState, PageHeader, Panel, SearchInput, Select, Stat, useToast } from "@/components/ui";
 import { downloadCsv } from "@/lib/csv";
+import { BRAND } from "@/lib/brand";
 import { MY_TXS, TX_LABEL } from "@/lib/data";
 import { ngn } from "@/lib/format";
 
@@ -22,7 +23,7 @@ export default function TransfersPage() {
         title="Transfers"
         description="Every deposit, conversion, payout and card top up."
         actions={
-          <Button icon={<Download size={16} />} onClick={() => { downloadCsv(rows, "yangaplug-transfers.csv"); toast({ title: "Export ready", body: `${rows.length} rows saved as CSV.` }); }}>
+          <Button icon={<Download size={16} />} onClick={() => { downloadCsv(rows, `${BRAND.name.toLowerCase()}-transfers.csv`); toast({ title: "Export ready", body: `${rows.length} rows saved as CSV.` }); }}>
             Export CSV
           </Button>
         }

@@ -54,7 +54,7 @@ export default function SignupPage() {
         </Field>
         <StrengthMeter value={f.pw} />
         <Field label="Referral code (optional)">
-          <Input value={f.ref} onChange={(e) => set("ref")(e.target.value.toUpperCase())} placeholder="YANGA-XXXX" />
+          <Input value={f.ref} onChange={(e) => set("ref")(e.target.value.toUpperCase())} placeholder="GLB-XXXX" />
         </Field>
         <div>
           <Checkbox checked={agree} onChange={setAgree}>

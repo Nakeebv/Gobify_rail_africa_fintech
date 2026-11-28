@@ -10,6 +10,7 @@ import { Button, Field, Input, Segmented, Select, cn } from "@/components/ui";
 import { CardVisual } from "@/components/CardVisual";
 import { CHAINS, MARKET, SELL_SPREAD, SUPPORTED_ASSETS, sellRate, type ChainId } from "@/lib/data";
 import { ngn } from "@/lib/format";
+import { BRAND } from "@/lib/brand";
 
 export function Count({ value, format, className }: { value: number; format: (n: number) => string; className?: string }) {
   const mv = useMotionValue(value);
@@ -40,7 +41,7 @@ export function MarketingNav() {
   return (
     <header className={cn("sticky top-0 z-[300] border-b transition-colors duration-200", stuck || open ? "border-rule bg-paper" : "border-transparent bg-paper")}>
       <div className="wrap flex h-[72px] items-center justify-between">
-        <Link href="/" aria-label="Yangaplug home">
+        <Link href="/" aria-label={`${BRAND.name} home`}>
           <Logo size={30} />
         </Link>
         <nav className="hidden items-center gap-8 md:flex" aria-label="Primary">

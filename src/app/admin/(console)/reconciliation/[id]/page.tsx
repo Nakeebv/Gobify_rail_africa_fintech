@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { StatStrip } from "@/components/admin";
 import { Badge, Button, DataTable, Drawer, EmptyState, Field, KV, Notice, PageHeader, Panel, Select, StatusBadge, Textarea, Timeline, useToast, type Column } from "@/components/ui";
+import { BRAND } from "@/lib/brand";
 import { BREAKS, RECON_RUNS, type Break } from "@/lib/data";
 import { dateOnly, num, relTime } from "@/lib/format";
 
@@ -100,7 +101,7 @@ export default function ReconRunPage() {
         )}
         {b && mode === "match" && (
           <div className="space-y-4">
-            <Field label="Candidate on the other side" hint="Items with the same amount within 48 hours"><Select value={cand} onChange={(e) => setCand(e.target.value)}><option value="">Choose a transaction</option><option value="YP-9QX4-30">YP-9QX4-30, same amount</option><option value="YP-4TT2-18">YP-4TT2-18, off by 50</option><option value="0x77aB...91e2">0x77aB...91e2, next day</option></Select></Field>
+            <Field label="Candidate on the other side" hint="Items with the same amount within 48 hours"><Select value={cand} onChange={(e) => setCand(e.target.value)}><option value="">Choose a transaction</option><option value={`${BRAND.refPrefix}-9QX4-30`}>{`${BRAND.refPrefix}-9QX4-30`}, same amount</option><option value={`${BRAND.refPrefix}-4TT2-18`}>{`${BRAND.refPrefix}-4TT2-18`}, off by 50</option><option value="0x77aB...91e2">0x77aB...91e2, next day</option></Select></Field>
           </div>
         )}
       </Drawer>

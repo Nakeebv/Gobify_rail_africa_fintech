@@ -2,12 +2,13 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/marks";
 import { Scene3DView } from "@/components/SceneLoader";
+import { BRAND } from "@/lib/brand";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
       <div className="flex flex-col px-6 py-6 sm:px-12">
-        <Link href="/" aria-label="Yangaplug home" className="w-fit">
+        <Link href="/" aria-label={`${BRAND.name} home`} className="w-fit">
           <Logo size={30} />
         </Link>
         <div className="flex flex-1 items-center justify-center py-12">{children}</div>

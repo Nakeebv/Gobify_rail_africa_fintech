@@ -1,11 +1,12 @@
 import { notFound } from "next/navigation";
 import { Notice } from "@/components/ui";
+import { BRAND } from "@/lib/brand";
 
 const DOCS: Record<string, { title: string; sections: { h: string; p: string }[] }> = {
   terms: {
     title: "Terms of service",
     sections: [
-      { h: "Who we are", p: "Yangaplug provides wallets, conversion to naira, virtual dollar cards and a US account for people in Nigeria, through licensed partners." },
+      { h: "Who we are", p: `${BRAND.name} provides a multi-asset digital wallet and conversion to Nigerian naira, operated by ${BRAND.company} and delivered through licensed partners.` },
       { h: "Your account", p: "You must be 18 or older, verify your identity and keep your sign-in details and PIN private. You are responsible for activity that uses them." },
       { h: "Irreversible transfers", p: "Blockchain transfers cannot be reversed. Check the network and address before you send. We cannot recover funds sent to the wrong address." },
       { h: "Fees and rates", p: "Rates and fees are shown before you confirm. Price changes take effect after 30 days written notice." },

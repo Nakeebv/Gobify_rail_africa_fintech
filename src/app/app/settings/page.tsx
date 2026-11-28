@@ -5,6 +5,7 @@ import { useState } from "react";
 import { PasswordInput, StrengthMeter, strength } from "@/components/auth";
 import { QR } from "@/components/marks";
 import { Badge, Button, ConfirmModal, Field, Input, KV, Modal, OtpInput, PageHeader, Panel, Progress, Select, Tabs, Toggle, useToast } from "@/components/ui";
+import { BRAND } from "@/lib/brand";
 import { ME, SESSIONS, TIERS } from "@/lib/data";
 import { ngn, relTime } from "@/lib/format";
 
@@ -153,8 +154,8 @@ export default function SettingsPage() {
       </Modal>
       <Modal open={setup2fa} onClose={() => setSetup2fa(false)} title="Set up an authenticator" description="Scan this with Google Authenticator, 1Password or Authy." footer={<><Button variant="ghost" onClick={() => setSetup2fa(false)}>Cancel</Button><Button variant="dark" disabled={code.length < 6} onClick={() => { setTwofa(true); setSetup2fa(false); setCode(""); toast({ title: "Two step sign in is on" }); }}>Turn on</Button></>}>
         <div className="flex flex-col items-center gap-4">
-          <div className="rounded-xl bg-paper p-3"><QR value="yangaplug-2fa-sample" size={160} /></div>
-          <KV className="w-full" rows={[{ k: "Setup key", v: <span className="font-mono text-[13px]">YNGP 4K7Q 2M9X</span> }]} />
+          <div className="rounded-xl bg-paper p-3"><QR value={`${BRAND.domain}-2fa-sample`} size={160} /></div>
+          <KV className="w-full" rows={[{ k: "Setup key", v: <span className="font-mono text-[13px]">GLBF 4K7Q 2M9X</span> }]} />
           <Field label="Enter the 6 digit code" className="w-full"><OtpInput value={code} onChange={setCode} /></Field>
         </div>
       </Modal>

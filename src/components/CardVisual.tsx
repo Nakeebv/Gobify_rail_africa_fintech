@@ -4,6 +4,7 @@ import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { Snowflake, Wifi } from "lucide-react";
 import type { PointerEvent } from "react";
 import { cn } from "@/components/ui";
+import { BRAND } from "@/lib/brand";
 
 /** Virtual card with pointer tilt. Face colour is chosen by `skin`; the billing region is printed in the corner. */
 export function CardVisual({ holder, last4, expiry, region, skin = "forest", frozen, reveal, pan, cvv, className }: { holder: string; last4: string; expiry: string; region: "US" | "NG"; skin?: "forest" | "accent" | "paper"; frozen?: boolean; reveal?: boolean; pan?: string; cvv?: string; className?: string }) {
@@ -41,7 +42,7 @@ export function CardVisual({ holder, last4, expiry, region, skin = "forest", fro
         <motion.div className="absolute inset-0 opacity-30" style={{ background: "linear-gradient(105deg, transparent 35%, color-mix(in oklch, var(--color-paper) 45%, transparent) 50%, transparent 65%)", backgroundPositionX: glare }} aria-hidden />
         <div className="relative flex h-full flex-col justify-between">
           <div className="flex items-start justify-between">
-            <span className="font-display text-lg font-semibold">Yangaplug</span>
+            <span className="font-display text-lg font-semibold">{BRAND.name}</span>
             <div className="flex items-center gap-2">
               <span className="rounded-md border border-current/40 px-1.5 py-0.5 text-[11px] font-medium">{region === "US" ? "US billing" : "NG billing"}</span>
               <Wifi size={18} className="rotate-90" />

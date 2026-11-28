@@ -43,6 +43,7 @@ import { Avatar, Badge, Button, Modal, Notice, Popover, cn, useToast } from "@/c
 import { Logo } from "@/components/marks";
 import { ME, NOTIFS, KYC_CASES, BREAKS, sellRate } from "@/lib/data";
 import { ngn, relTime } from "@/lib/format";
+import { BRAND } from "@/lib/brand";
 
 type NavItem = { href: string; label: string; icon: LucideIcon; badge?: string; exact?: boolean };
 type NavGroup = { title?: string; items: NavItem[] };
@@ -276,7 +277,7 @@ export function UserShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-paper lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-screen flex-col border-r border-rule bg-paper lg:flex">
         <div className="px-6 pb-6 pt-6">
-          <Link href="/app" aria-label="Yangaplug home">
+          <Link href="/app" aria-label={`${BRAND.name} home`}>
             <Logo />
           </Link>
         </div>

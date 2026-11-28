@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AuthFrame, PasswordInput } from "@/components/auth";
 import { Button, Checkbox, Field, Input } from "@/components/ui";
+import { BRAND } from "@/lib/brand";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("adaeze@sandbox.yangaplug.com");
+  const [email, setEmail] = useState(`adaeze@sandbox.${BRAND.domain}`);
   const [pw, setPw] = useState("Sandbox#2026");
   const [remember, setRemember] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -27,7 +28,7 @@ export default function LoginPage() {
       subtitle="Log in to your wallets, cards and USD account."
       footer={
         <>
-          New to Yangaplug?{" "}
+          New to {BRAND.name}?{" "}
           <Link href="/signup" className="font-medium text-ink underline underline-offset-4">
             Open an account
           </Link>

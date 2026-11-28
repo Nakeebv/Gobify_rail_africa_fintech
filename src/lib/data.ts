@@ -1,4 +1,5 @@
 // Sandbox sample data. Nothing here is a real customer, balance or rate.
+import { BRAND } from "./brand";
 import { NOW } from "./format";
 
 const ago = (mins: number) => new Date(NOW.getTime() - mins * 60000).toISOString();
@@ -27,7 +28,7 @@ export const buyRate = (sym: string) => MARKET[sym] * (1 + BUY_SPREAD);
 export const RATE_HISTORY = [1498, 1501, 1504, 1503, 1507, 1511, 1509, 1506, 1510, 1514, 1513, 1511, 1512, 1512.4];
 
 /* ----------------------------------------------------------------- users */
-export const ME = { id: "u_01", name: "Adaeze Okonkwo", email: "adaeze@sandbox.yangaplug.com", phone: "+234 803 555 0142", tier: 2, joined: "2026-03-02T09:00:00Z", handle: "adaeze" };
+export const ME = { id: "u_01", name: "Adaeze Okonkwo", email: `adaeze@sandbox.${BRAND.domain}`, phone: "+234 803 555 0142", tier: 2, joined: "2026-03-02T09:00:00Z", handle: "adaeze" };
 
 export type Wallet = { id: string; sym: "USDT" | "USDC"; chain: ChainId; balance: number; address: string; memo?: string; pending: number };
 export const WALLETS: Wallet[] = [
@@ -88,7 +89,7 @@ const seeds: Seed[] = [
 export const TXS: Tx[] = seeds.map(([type, status, userId, asset, chain, amount, mins, cp, note], i) => {
   const unit = asset === "NGN" ? 1 : MARKET[asset] ?? MARKET.USD;
   const fee = type === "ngn_payout" ? 50 : type === "crypto_withdrawal" ? (chain ? CHAINS[chain].feeUsd : 1) : type === "convert" ? +(amount * SELL_SPREAD).toFixed(2) : type === "card_funding" ? +(amount * 0.015).toFixed(2) : type === "usd_deposit" ? +(amount * 0.005).toFixed(2) : 0;
-  return { id: `tx_${1042 - i}`, ref: `YP-${(7300 + i * 37).toString(36).toUpperCase()}${(i * 91 + 1000).toString(36).toUpperCase()}`, type, status, userId, asset, chain, amount, fee, ngnValue: amount * unit, createdAt: ago(mins), counterparty: cp, note };
+  return { id: `tx_${1042 - i}`, ref: `${BRAND.refPrefix}-${(7300 + i * 37).toString(36).toUpperCase()}${(i * 91 + 1000).toString(36).toUpperCase()}`, type, status, userId, asset, chain, amount, fee, ngnValue: amount * unit, createdAt: ago(mins), counterparty: cp, note };
 });
 export const MY_TXS = TXS.filter((t) => t.userId === "u_01");
 
@@ -133,9 +134,9 @@ export const RECON_RUNS: ReconRun[] = [
 ];
 export type Break = { id: string; runId: string; kind: string; source: string; ref: string; currency: string; ledger: number; provider: number; status: "open" | "investigating" | "resolved" | "written off" | "escalated"; assignee: string; opened: string; note: string };
 export const BREAKS: Break[] = [
-  { id: "br_901", runId: "rc_0713", kind: "Amount mismatch", source: "Fincra payouts", ref: "YP-1KQ2-77", currency: "NGN", ledger: 1862500, provider: 1862450, status: "open", assignee: "Unassigned", opened: ago(540), note: "Provider deducted a 50 naira fee that the ledger did not book." },
+  { id: "br_901", runId: "rc_0713", kind: "Amount mismatch", source: "Fincra payouts", ref: `${BRAND.refPrefix}-1KQ2-77`, currency: "NGN", ledger: 1862500, provider: 1862450, status: "open", assignee: "Unassigned", opened: ago(540), note: "Provider deducted a 50 naira fee that the ledger did not book." },
   { id: "br_902", runId: "rc_0713", kind: "Missing in ledger", source: "Blockradar deposits", ref: "0xc3D8...72aF", currency: "USDT", ledger: 0, provider: 440, status: "investigating", assignee: "Kemi A.", opened: ago(535), note: "Webhook received twice, second delivery failed signature check." },
-  { id: "br_903", runId: "rc_0713", kind: "Missing at provider", source: "Fincra payouts", ref: "YP-2PX9-12", currency: "NGN", ledger: 4776768, provider: 0, status: "escalated", assignee: "Kemi A.", opened: ago(530), note: "Payout shows processing in ledger, no reference at Fincra after 24 hours." },
+  { id: "br_903", runId: "rc_0713", kind: "Missing at provider", source: "Fincra payouts", ref: `${BRAND.refPrefix}-2PX9-12`, currency: "NGN", ledger: 4776768, provider: 0, status: "escalated", assignee: "Kemi A.", opened: ago(530), note: "Payout shows processing in ledger, no reference at Fincra after 24 hours." },
   { id: "br_904", runId: "rc_0713", kind: "Late settlement", source: "Yellow Card liquidity", ref: "YC-88213", currency: "USDT", ledger: 3200, provider: 3200, status: "open", assignee: "Unassigned", opened: ago(520), note: "Settlement landed on the next day, value is correct." },
   { id: "br_905", runId: "rc_0713", kind: "Duplicate webhook", source: "Blockradar deposits", ref: "0x9fA2...41c7", currency: "USDC", ledger: 915, provider: 1830, status: "open", assignee: "Unassigned", opened: ago(510), note: "Same transaction hash delivered twice. Idempotency key missing on one event." },
   { id: "br_896", runId: "rc_0712", kind: "Amount mismatch", source: "Bridgecard funding", ref: "BC-5502", currency: "USD", ledger: 200, provider: 198.5, status: "investigating", assignee: "Tobi O.", opened: ago(2000), note: "FX rounding on card funding." },
@@ -258,10 +259,10 @@ export const VENDOR_CHECKS = [
 export const WEBHOOKS = [
   { id: "wh_1", provider: "Blockradar", event: "deposit.confirmed", code: 200, at: ago(2), attempt: 1, signature: "valid", ref: "0x9fA2...41c7" },
   { id: "wh_2", provider: "Blockradar", event: "deposit.pending", code: 200, at: ago(6), attempt: 1, signature: "valid", ref: "TXr4...9aQe" },
-  { id: "wh_3", provider: "Fincra", event: "payout.failed", code: 200, at: ago(141), attempt: 1, signature: "valid", ref: "YP-1KQ2-77" },
+  { id: "wh_3", provider: "Fincra", event: "payout.failed", code: 200, at: ago(141), attempt: 1, signature: "valid", ref: `${BRAND.refPrefix}-1KQ2-77` },
   { id: "wh_4", provider: "Blockradar", event: "deposit.confirmed", code: 401, at: ago(535), attempt: 2, signature: "invalid", ref: "0xc3D8...72aF" },
   { id: "wh_5", provider: "Bridgecard", event: "card.transaction", code: 200, at: ago(300), attempt: 1, signature: "valid", ref: "BC-5502" },
-  { id: "wh_6", provider: "Fincra", event: "payout.processing", code: 500, at: ago(530), attempt: 3, signature: "valid", ref: "YP-2PX9-12" },
+  { id: "wh_6", provider: "Fincra", event: "payout.processing", code: 500, at: ago(530), attempt: 3, signature: "valid", ref: `${BRAND.refPrefix}-2PX9-12` },
   { id: "wh_7", provider: "Smile ID", event: "kyc.completed", code: 200, at: ago(32), attempt: 1, signature: "valid", ref: "kyc_301" },
 ];
 export const AML_ALERTS = [
@@ -279,10 +280,10 @@ export const AUDIT = [
   { id: "a6", actor: "Sade Williams", action: "Suspended user", target: "Tunde Bakare", ip: "105.112.7.8", at: ago(900) },
 ];
 export const TEAM = [
-  { id: "t1", name: "Tobi Ogunde", email: "tobi@yangaplug.com", role: "Owner", status: "active", last: ago(10), twofa: true },
-  { id: "t2", name: "Kemi Adebayo", email: "kemi@yangaplug.com", role: "Operations", status: "active", last: ago(40), twofa: true },
-  { id: "t3", name: "Sade Williams", email: "sade@yangaplug.com", role: "Compliance", status: "active", last: ago(200), twofa: true },
-  { id: "t4", name: "Ifeoma Nwankwo", email: "ifeoma@yangaplug.com", role: "Support", status: "invited", last: ago(60 * 24 * 3), twofa: false },
+  { id: "t1", name: "Tobi Ogunde", email: `tobi@${BRAND.domain}`, role: "Owner", status: "active", last: ago(10), twofa: true },
+  { id: "t2", name: "Kemi Adebayo", email: `kemi@${BRAND.domain}`, role: "Operations", status: "active", last: ago(40), twofa: true },
+  { id: "t3", name: "Sade Williams", email: `sade@${BRAND.domain}`, role: "Compliance", status: "active", last: ago(200), twofa: true },
+  { id: "t4", name: "Ifeoma Nwankwo", email: `ifeoma@${BRAND.domain}`, role: "Support", status: "invited", last: ago(60 * 24 * 3), twofa: false },
 ];
 export const ROLE_PERMS = ["View transactions", "Approve payouts", "Review KYC", "Resolve reconciliation breaks", "Change rates and spreads", "Create master wallets", "Manage team"];
 export const SPREAD_TIERS = [

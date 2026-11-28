@@ -10,7 +10,7 @@ import { Button, Field, Input, OtpInput } from "@/components/ui";
 export default function AdminLogin() {
   const router = useRouter();
   const [step, setStep] = useState<0 | 1>(0);
-  const [email, setEmail] = useState("kemi@yangaplug.com");
+  const [email, setEmail] = useState("kemi@globify.app");
   const [pw, setPw] = useState("Operations#2026");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
