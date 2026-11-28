@@ -73,6 +73,7 @@ const USER_NAV: NavGroup[] = [
     title: "Account",
     items: [
       { href: "/app/kyc", label: "Verification", icon: ShieldCheck },
+      { href: "/app/compliance", label: "Compliance", icon: Scroll },
       { href: "/app/settings", label: "Settings", icon: Settings },
       { href: "/app/support", label: "Support", icon: LifeBuoy },
     ],
@@ -96,6 +97,7 @@ const ADMIN_NAV: NavGroup[] = [
       { href: "/admin/users", label: "Users", icon: Users },
       { href: "/admin/kyc", label: "KYC review", icon: UserRound },
       { href: "/admin/compliance", label: "Compliance", icon: ShieldAlert },
+      { href: "/admin/policies", label: "Policy acceptance", icon: BookOpenCheck },
     ],
   },
   {
@@ -355,6 +357,7 @@ export function UserShell({ children, customer }: { children: ReactNode; custome
                     {[
                       { href: "/app/settings", label: "Settings", icon: Settings },
                       { href: "/app/kyc", label: "Verification", icon: ShieldCheck },
+                      { href: "/app/compliance", label: "Compliance", icon: Scroll },
                       { href: "/app/support", label: "Support", icon: LifeBuoy },
                     ].map((m) => (
                       <li key={m.href}>

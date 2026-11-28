@@ -6,7 +6,6 @@ import { AssetMark, ChainMark, QR, RailTag, Reveal } from "@/components/marks";
 import { Badge, CopyButton, Disclosure } from "@/components/ui";
 import { USD_ACCOUNT, WALLETS } from "@/lib/data";
 import { shortAddr } from "@/lib/format";
-import { BRAND } from "@/lib/brand";
 
 function ReceiveVignette() {
   const w = WALLETS[0];
@@ -148,7 +147,6 @@ export const FAQ_ITEMS = [
   { q: "How fast does naira arrive?", a: "Payouts go out from our business account to the bank you choose. Most banks credit within minutes. If a bank rejects it, the naira is returned to your balance automatically." },
   { q: "Can I choose a US or a Nigerian address on the card?", a: "Yes. Pick the billing address when you create the card. Each card keeps the address it was created with." },
   { q: "Who can open a US account?", a: "Accounts that complete Tier 2 verification. Deposits by ACH and wire can be spent on the card or converted to naira." },
-  { q: `Is ${BRAND.name} licensed?`, a: "This is a sandbox build. Our licensing status will be shown here before we open to the public." },
 ];
 
 export function FaqList() {

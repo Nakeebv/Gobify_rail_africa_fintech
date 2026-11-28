@@ -11,7 +11,8 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { auditLogs, customers, staff } from "@/db/schema";
+import { auditLogs, customerPolicyAcceptances, customers, staff } from "@/db/schema";
+import { getActivePolicies } from "@/modules/policies/service";
 import { hashSecret, verifySecret } from "@/lib/auth/password";
 import {
   createCustomerSession,
@@ -46,6 +47,45 @@ export async function registerAction(_prev: ActionState | null, formData: FormDa
     return { ok: false, message: "Check the highlighted fields.", errors: fieldErrors(parsed.error) };
   }
 
+  // --- Policy acceptance -------------------------------------------------
+  // The browser sends its intent and, for stale-form detection, the versions it
+  // rendered. The authoritative versions always come from the registry.
+  const active = await getActivePolicies();
+  const required = [active.aml, active.kyc].filter((p) => p?.requiresAcceptance);
+
+  if (required.length !== 2) {
+    return {
+      ok: false,
+      message:
+        "Registration is temporarily unavailable: the policies that must be accepted are not published. Please contact support.",
+    };
+  }
+
+  const acceptedAml = formData.get("acceptAml") === "true";
+  const acceptedKyc = formData.get("acceptKyc") === "true";
+  const errors: Record<string, string> = {};
+  if (!acceptedAml || !acceptedKyc) {
+    if (!acceptedAml) errors.acceptAml = "You must accept the AML/CFT/CPF Policy to open an account.";
+    if (!acceptedKyc) errors.acceptKyc = "You must accept the KYC/CDD Policy to open an account.";
+    return { ok: false, message: "Both policies must be accepted.", errors };
+  }
+
+  // A form rendered against an older version is refused rather than silently
+  // recorded as consent to text the customer never saw.
+  for (const [field, policy] of [
+    ["policyAmlVersion", active.aml],
+    ["policyKycVersion", active.kyc],
+  ] as const) {
+    const submitted = formData.get(field);
+    if (submitted && submitted !== policy!.version) {
+      return {
+        ok: false,
+        message:
+          "The policy changed while you were reading it. Reload the page, review the current version, and accept again.",
+      };
+    }
+  }
+
   const existing = await db
     .select({ id: customers.id })
     .from(customers)
@@ -64,30 +104,66 @@ export async function registerAction(_prev: ActionState | null, formData: FormDa
   const passwordHash = await hashSecret(parsed.data.password);
   const meta = await requestMeta();
 
-  const [created] = await db
-    .insert(customers)
-    .values({
-      email: parsed.data.email,
-      firstName: parsed.data.firstName,
-      lastName: parsed.data.lastName,
-      phone: parsed.data.phone,
-      passwordHash,
-      status: "active",
-      kyc: "unverified",
-      tier: 0,
-    })
-    .returning({ id: customers.id });
+  // Customer, both acceptances and the audit event commit together or not at
+  // all: an orphaned acceptance would be evidence of consent to an account that
+  // does not exist.
+  let createdId: string;
+  try {
+    createdId = await db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(customers)
+        .values({
+          email: parsed.data.email,
+          firstName: parsed.data.firstName,
+          lastName: parsed.data.lastName,
+          phone: parsed.data.phone,
+          passwordHash,
+          status: "active",
+          kyc: "unverified",
+          tier: 0,
+        })
+        .returning({ id: customers.id });
 
-  await db.insert(auditLogs).values({
-    actorType: "customer",
-    actorId: created.id,
-    action: "customer.registered",
-    targetType: "customer",
-    targetId: created.id,
-    ip: meta.ip,
-  });
+      const now = new Date();
+      await tx.insert(customerPolicyAcceptances).values(
+        [active.aml!, active.kyc!].map((policy) => ({
+          customerId: created.id,
+          policyDocumentId: policy.id,
+          policyCode: policy.policyCode,
+          policyVersion: policy.version,
+          policyContentHash: policy.contentHash,
+          acceptedAt: now, // server-generated; any client value is ignored
+          method: "registration" as const,
+          ipAddress: meta.ip,
+          userAgent: meta.userAgent,
+        })),
+      );
 
-  await createCustomerSession(created.id, meta);
+      await tx.insert(auditLogs).values({
+        actorType: "customer",
+        actorId: created.id,
+        action: "customer.registered",
+        targetType: "customer",
+        targetId: created.id,
+        metadata: {
+          policies: [active.aml!.policyCode, active.kyc!.policyCode],
+          versions: [active.aml!.version, active.kyc!.version],
+        },
+        ip: meta.ip,
+      });
+
+      return created.id;
+    });
+  } catch (error) {
+    // Unique acceptance index or email collision: treat as a refusal, not a crash.
+    const message = error instanceof Error ? error.message : "unknown";
+    if (/customer_policy_acceptances_uq|customers_email_uq/.test(message)) {
+      return { ok: false, message: "That account could not be created. Try signing in instead." };
+    }
+    return { ok: false, message: "Registration could not be completed. Please try again." };
+  }
+
+  await createCustomerSession(createdId, meta);
   redirect("/onboarding");
 }
 

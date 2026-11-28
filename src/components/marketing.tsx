@@ -26,7 +26,6 @@ export function Count({ value, format, className }: { value: number; format: (n:
 const LINKS = [
   { href: "/#rate", label: "Convert" },
   { href: "/#assets", label: "Assets" },
-  { href: "/pricing", label: "Pricing" },
   { href: "/security", label: "Security" },
   { href: "/help", label: "Help" },
 ];
@@ -90,7 +89,7 @@ export function MarketingNav() {
 
 export function MarketingFooter() {
   const cols = [
-    { title: "Product", links: [{ l: "Convert", h: "/#rate" }, { l: "Supported assets", h: "/#assets" }, { l: "Pricing", h: "/pricing" }, { l: "Help centre", h: "/help" }] },
+    { title: "Product", links: [{ l: "Convert", h: "/#rate" }, { l: "Supported assets", h: "/#assets" }, { l: "Supported assets", h: "/#assets" }, { l: "Help centre", h: "/help" }] },
     { title: "Company", links: [{ l: "Security", h: "/security" }, { l: "Contact support", h: "/help#contact" }, { l: "Team sign in", h: "/admin/login" }] },
     { title: "Legal", links: [{ l: "Terms of service", h: "/legal/terms" }, { l: "Privacy policy", h: "/legal/privacy" }, { l: "Risk disclosure", h: "/legal/risk" }] },
     { title: "Account", links: [{ l: "Log in", h: "/login" }, { l: "Open an account", h: "/signup" }] },

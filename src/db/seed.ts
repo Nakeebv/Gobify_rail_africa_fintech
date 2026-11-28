@@ -8,9 +8,9 @@
  * Run: npx tsx src/db/seed.ts
  */
 import "./load-env";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db, pingDatabase } from "./index";
-import { customers, ledgerAccounts, staff } from "./schema";
+import { customerPolicyAcceptances, customers, ledgerAccounts, policyDocuments, staff } from "./schema";
 import { hashSecret } from "../lib/auth/password";
 
 const DEV_PASSWORD = "Globify#2026";
@@ -91,6 +91,48 @@ async function main() {
       await db.insert(ledgerAccounts).values(account);
       console.log(`ledger account:   ${account.code}`);
     }
+  }
+
+  // ------------------------------------------------ policy acceptance
+  // Development fixture: the demo customer accepts whichever policy versions are
+  // active, so the app can be exercised without walking the gate first. Real
+  // customers get these rows only through the registration or reacceptance flow.
+  const activePolicies = await db
+    .select({
+      id: policyDocuments.id,
+      policyCode: policyDocuments.policyCode,
+      version: policyDocuments.version,
+      contentHash: policyDocuments.contentHash,
+    })
+    .from(policyDocuments)
+    .where(and(eq(policyDocuments.isActive, true), eq(policyDocuments.status, "published")));
+
+  for (const policy of activePolicies) {
+    const existingAcceptance = await db
+      .select({ id: customerPolicyAcceptances.id })
+      .from(customerPolicyAcceptances)
+      .where(
+        and(
+          eq(customerPolicyAcceptances.customerId, customerId),
+          eq(customerPolicyAcceptances.policyDocumentId, policy.id),
+        ),
+      )
+      .limit(1);
+
+    if (existingAcceptance.length === 0) {
+      await db.insert(customerPolicyAcceptances).values({
+        customerId,
+        policyDocumentId: policy.id,
+        policyCode: policy.policyCode,
+        policyVersion: policy.version,
+        policyContentHash: policy.contentHash,
+        method: "registration",
+      });
+      console.log(`policy accepted:  ${policy.policyCode} v${policy.version}`);
+    }
+  }
+  if (activePolicies.length === 0) {
+    console.log("policy accepted:  none active — run npx tsx scripts/publish-policies.ts");
   }
 
   console.log("\nSeed complete.");

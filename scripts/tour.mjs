@@ -21,8 +21,7 @@ const shot = async (name) => {
 // marketing
 await page.goto(`${B}/`, { waitUntil: "networkidle" });
 await shot("01-landing");
-await page.goto(`${B}/pricing`, { waitUntil: "networkidle" });
-await shot("02-pricing");
+
 await page.goto(`${B}/login`, { waitUntil: "networkidle" });
 await shot("03-login");
 

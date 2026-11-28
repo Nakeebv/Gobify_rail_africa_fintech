@@ -24,7 +24,7 @@ const ADMIN_ROUTES = [
   "/admin/settings",
 ];
 
-const PUBLIC_ROUTES = ["/", "/pricing", "/security", "/help", "/legal/terms", "/login", "/signup"];
+const PUBLIC_ROUTES = ["/", "/security", "/help", "/legal/terms", "/login", "/signup"];
 
 const findings = [];
 

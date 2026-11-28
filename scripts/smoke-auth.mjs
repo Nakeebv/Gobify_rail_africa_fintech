@@ -95,8 +95,7 @@ try {
   await page.waitForTimeout(900);
   await page.screenshot({ path: `${OUT}/05-landing.png` });
 
-  await page.goto(`${BASE}/pricing`, { waitUntil: "networkidle" });
-  await page.screenshot({ path: `${OUT}/06-pricing.png` });
+    await page.screenshot({ path: `${OUT}/06-pricing.png` });
 
   check("no console errors", consoleErrors.length === 0, consoleErrors.slice(0, 2).join(" | "));
 } catch (error) {

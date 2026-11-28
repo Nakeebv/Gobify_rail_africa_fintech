@@ -924,3 +924,83 @@ export const ledgerHolds = pgTable("ledger_holds", {
   releasedAt: timestamp("released_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/* ======================================================================== */
+/* Compliance policies and customer acceptance                              */
+/* ======================================================================== */
+
+export const policyType = pgEnum("policy_type", ["aml", "kyc"]);
+export const policyStatus = pgEnum("policy_status", ["draft", "published", "retired"]);
+export const legalReviewStatus = pgEnum("legal_review_status", ["pending", "approved"]);
+export const acceptanceMethod = pgEnum("acceptance_method", ["registration", "reacceptance"]);
+
+/**
+ * Controlled policy registry.
+ *
+ * One row per published version. A version is immutable once published: its
+ * content hash is recorded so we can prove exactly which text a customer
+ * accepted, even after the file is superseded. `isActive` marks the single
+ * version currently required for acceptance.
+ */
+export const policyDocuments = pgTable(
+  "policy_documents",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Stable document reference, e.g. GLOB-COM-AML-001. */
+    policyCode: text("policy_code").notNull(),
+    type: policyType("type").notNull(),
+    title: text("title").notNull(),
+    version: text("version").notNull(),
+    /** Canonical source in the repository, relative to the repo root. */
+    contentPath: text("content_path").notNull(),
+    /** SHA-256 of the canonical published bytes. */
+    contentHash: text("content_hash").notNull(),
+    status: policyStatus("status").notNull().default("draft"),
+    /** Separate from `status`: business publication vs legal sign-off. */
+    legalReview: legalReviewStatus("legal_review").notNull().default("pending"),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    effectiveAt: timestamp("effective_at", { withTimezone: true }),
+    lastReviewedAt: timestamp("last_reviewed_at", { withTimezone: true }),
+    requiresAcceptance: boolean("requires_acceptance").notNull().default(true),
+    isActive: boolean("is_active").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("policy_documents_code_version_uq").on(t.policyCode, t.version),
+    // At most one active version per policy code.
+    uniqueIndex("policy_documents_one_active").on(t.policyCode).where(sql`${t.isActive}`),
+  ],
+);
+
+/**
+ * Immutable acceptance evidence.
+ *
+ * The customer id, policy document id, code, version and content hash are all
+ * recorded so the row proves what was accepted independently of the registry.
+ * Nothing here is customer-writable: there is no update path in the app.
+ */
+export const customerPolicyAcceptances = pgTable(
+  "customer_policy_acceptances",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    policyDocumentId: uuid("policy_document_id")
+      .notNull()
+      .references(() => policyDocuments.id, { onDelete: "restrict" }),
+    policyCode: text("policy_code").notNull(),
+    policyVersion: text("policy_version").notNull(),
+    policyContentHash: text("policy_content_hash").notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }).notNull().defaultNow(),
+    method: acceptanceMethod("method").notNull().default("registration"),
+    /** Evidential data: lawful basis and retention documented in the policy. */
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+  },
+  (t) => [
+    uniqueIndex("customer_policy_acceptances_uq").on(t.customerId, t.policyDocumentId),
+    index("customer_policy_acceptances_customer_idx").on(t.customerId),
+  ],
+);
