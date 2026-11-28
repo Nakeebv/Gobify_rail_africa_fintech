@@ -41,7 +41,7 @@ import {
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Avatar, Badge, Button, Modal, Notice, Popover, cn, useToast } from "@/components/ui";
 import { Logo } from "@/components/marks";
-import { NOTIFS, KYC_CASES, BREAKS } from "@/lib/data";
+import { NOTIFS } from "@/lib/data";
 import { ngn, relTime } from "@/lib/format";
 import { BRAND } from "@/lib/brand";
 import { logoutAction, staffLogoutAction } from "@/lib/auth/actions";
@@ -86,7 +86,7 @@ const ADMIN_NAV: NavGroup[] = [
     items: [
       { href: "/admin/transfers", label: "Transfers", icon: ArrowLeftRight },
       { href: "/admin/payouts", label: "Naira payouts", icon: Banknote },
-      { href: "/admin/reconciliation", label: "Reconciliation", icon: Scale, badge: String(BREAKS.filter((b) => b.status === "open" || b.status === "escalated").length) },
+      { href: "/admin/reconciliation", label: "Reconciliation", icon: Scale },
       { href: "/admin/ledger", label: "Ledger", icon: BookOpenCheck },
     ],
   },
@@ -94,7 +94,7 @@ const ADMIN_NAV: NavGroup[] = [
     title: "People",
     items: [
       { href: "/admin/users", label: "Users", icon: Users },
-      { href: "/admin/kyc", label: "KYC review", icon: UserRound, badge: String(KYC_CASES.filter((k) => k.status === "pending" || k.status === "review").length) },
+      { href: "/admin/kyc", label: "KYC review", icon: UserRound },
       { href: "/admin/compliance", label: "Compliance", icon: ShieldAlert },
     ],
   },
@@ -389,13 +389,19 @@ export function UserShell({ children, customer }: { children: ReactNode; custome
 }
 
 /* ----------------------------------------------------------- admin shell */
-export function AdminShell({ children }: { children: ReactNode }) {
+export function AdminShell({
+  children,
+  providerMode = "disabled",
+  environment = "testnet",
+}: {
+  children: ReactNode;
+  /** Real provider mode from the server; drives a status chip, not a toggle. */
+  providerMode?: "disabled" | "sandbox" | "live";
+  environment?: string;
+}) {
   const [mobile, setMobile] = useState(false);
   const [cmd, setCmd] = useState(false);
-  const [env, setEnv] = useState<"test" | "live">("test");
-  const [envModal, setEnvModal] = useState(false);
   const path = usePathname();
-  const toast = useToast();
   useHotkey(() => setCmd((o) => !o));
   useEffect(() => setMobile(false), [path]);
 
@@ -441,13 +447,20 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <kbd className="hidden rounded border border-rule bg-paper px-1.5 text-xs sm:inline">Ctrl K</kbd>
           </button>
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
-            <button
-              onClick={() => setEnvModal(true)}
-              className={cn("flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors", env === "test" ? "bg-warn-soft text-warn hover:opacity-90" : "bg-success-soft text-success hover:opacity-90")}
+            <span
+              title="Provider mode is set by deployment configuration (BLOCKRADAR_MODE)."
+              className={cn(
+                "flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] font-medium",
+                providerMode === "live"
+                  ? "bg-error-soft text-error"
+                  : providerMode === "sandbox"
+                    ? "bg-success-soft text-success"
+                    : "bg-warn-soft text-warn",
+              )}
             >
               <Zap size={14} />
-              {env === "test" ? "Test mode" : "Live mode"}
-            </button>
+              {providerMode === "live" ? "Live" : providerMode === "sandbox" ? `Sandbox · ${environment}` : "Provider disabled"}
+            </span>
             <Link href="/admin/compliance" aria-label="Open alerts" className="relative rounded-full p-2.5 text-ink-2 hover:bg-paper-2">
               <ShieldAlert size={19} />
               <span className="absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-error text-[10px] font-bold text-paper">2</span>
@@ -497,10 +510,18 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </div>
         </header>
         <main className="mx-auto w-full max-w-[1280px] px-4 py-8 sm:px-8 sm:py-10">
-          {env === "test" && (
+          {providerMode === "disabled" && (
             <div className="mb-6">
-              <Notice tone="warn" title="You are on test mode (testnet)." action={<Button size="sm" onClick={() => setEnvModal(true)}>Switch to live</Button>}>
-                Switch to live mode (mainnet) once the vendor checklist is complete.
+              <Notice tone="warn" title="The provider integration is switched off">
+                No deposit address can be issued and no funds can move. Set BLOCKRADAR_MODE and
+                provider credentials to enable operations.
+              </Notice>
+            </div>
+          )}
+          {providerMode === "live" && (
+            <div className="mb-6">
+              <Notice tone="error" title="Live mode: real funds">
+                This console is connected to mainnet. Every approved action moves real money.
               </Notice>
             </div>
           )}
@@ -508,40 +529,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </main>
       </div>
       <CommandPalette open={cmd} onClose={() => setCmd(false)} groups={ADMIN_NAV} />
-      <Modal
-        open={envModal}
-        onClose={() => setEnvModal(false)}
-        title={env === "test" ? "Switch to live mode?" : "Switch back to test mode?"}
-        description={env === "test" ? "Live mode uses mainnet wallets and moves real money." : "Test mode uses testnets. No real funds move."}
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setEnvModal(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="dark"
-              onClick={() => {
-                const next = env === "test" ? "live" : "test";
-                setEnv(next);
-                setEnvModal(false);
-                toast({ title: `Now on ${next} mode`, tone: "info" });
-              }}
-            >
-              {env === "test" ? "Switch to live" : "Switch to test"}
-            </Button>
-          </>
-        }
-      >
-        {env === "test" ? (
-          <ul className="list-disc space-y-1.5 pl-5 text-sm text-ink-2">
-            <li>Five vendor checklist items are still open, including key custody and gas billing.</li>
-            <li>Use a separate live API key and verify webhook signatures.</li>
-            <li>Create live master wallets only after the key recovery process is confirmed.</li>
-          </ul>
-        ) : (
-          <p className="text-sm text-ink-2">Pending live transfers stay in the live ledger. You can switch back at any time.</p>
-        )}
-      </Modal>
     </div>
   );
 }

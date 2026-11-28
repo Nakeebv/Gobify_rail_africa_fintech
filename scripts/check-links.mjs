@@ -3,7 +3,7 @@
  * a page that no longer exists cannot survive unnoticed.
  */
 import { chromium } from "playwright-core";
-const B = "http://127.0.0.1:3100";
+const B = process.env.BASE_URL ?? "http://127.0.0.1:3000";
 const ROUTES = ["/app", "/app/wallets", "/app/transfers", "/app/receive", "/app/convert",
   "/app/withdraw", "/app/recipients", "/app/kyc", "/app/settings", "/app/support",
   "/app/notifications", "/app/cards", "/app/usd-account"];

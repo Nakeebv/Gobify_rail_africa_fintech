@@ -1,5 +1,5 @@
 import { chromium } from "playwright-core";
-const B = "http://127.0.0.1:3100";
+const B = process.env.BASE_URL ?? "http://127.0.0.1:3000";
 const b = await chromium.launch({ channel: "chrome", headless: true });
 const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: "reduce" });
 const p = await ctx.newPage();
