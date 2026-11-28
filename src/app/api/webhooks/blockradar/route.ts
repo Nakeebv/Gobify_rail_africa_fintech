@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { webhookEvents } from "@/db/schema";
 import { handleWebhook } from "@/lib/webhooks/handlers";
-import { parseWebhook, verifyBlockradarSignature } from "@/lib/webhooks/verify";
+import { parseWebhook, verifyBlockradarSignature } from "@/infrastructure/providers/blockradar/webhook-verification";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";

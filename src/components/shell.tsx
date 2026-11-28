@@ -41,7 +41,7 @@ import {
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Avatar, Badge, Button, Modal, Notice, Popover, cn, useToast } from "@/components/ui";
 import { Logo } from "@/components/marks";
-import { ME, NOTIFS, KYC_CASES, BREAKS, sellRate } from "@/lib/data";
+import { NOTIFS, KYC_CASES, BREAKS } from "@/lib/data";
 import { ngn, relTime } from "@/lib/format";
 import { BRAND } from "@/lib/brand";
 import { logoutAction, staffLogoutAction } from "@/lib/auth/actions";
@@ -272,13 +272,21 @@ function Bells() {
 }
 
 /* ------------------------------------------------------------ user shell */
-export function UserShell({ children }: { children: ReactNode }) {
+export type ShellCustomer = {
+  firstName: string;
+  lastName: string;
+  email: string;
+  tier: number;
+};
+
+export function UserShell({ children, customer }: { children: ReactNode; customer: ShellCustomer }) {
+  const displayName = `${customer.firstName} ${customer.lastName}`.trim();
+  const initialsSource = displayName;
   const [mobile, setMobile] = useState(false);
   const [cmd, setCmd] = useState(false);
   const path = usePathname();
   useHotkey(() => setCmd((o) => !o));
   useEffect(() => setMobile(false), [path]);
-  const rate = sellRate("USDT");
   return (
     <div className="min-h-screen bg-paper lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-screen flex-col border-r border-rule bg-paper lg:flex">
@@ -291,7 +299,7 @@ export function UserShell({ children }: { children: ReactNode }) {
         <div className="border-t border-rule p-3">
           <Link href="/app/kyc" className="flex items-center justify-between rounded-ctl px-3 py-2.5 text-sm hover:bg-paper-2">
             <span className="text-ink-2">Verification</span>
-            <Badge tone="success">Tier {ME.tier}</Badge>
+            <Badge tone={customer.tier > 0 ? "success" : "neutral"}>Tier {customer.tier}</Badge>
           </Link>
         </div>
       </aside>
@@ -325,23 +333,23 @@ export function UserShell({ children }: { children: ReactNode }) {
           </button>
           <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
             <Link href="/app/convert" className="hidden items-center gap-2 rounded-full border border-rule bg-surface px-3.5 py-1.5 text-[13px] transition-colors hover:bg-paper-2 md:flex">
-              <span className="text-muted">USDT to NGN</span>
-              <span className="num font-semibold">{ngn(rate)}</span>
+              <span className="text-muted">Rates</span>
+              <span className="font-medium">Live with provider</span>
             </Link>
             <Bells />
             <Popover
               width={260}
               trigger={({ toggle }) => (
                 <button onClick={toggle} aria-label="Account menu" className="rounded-full p-0.5 ring-offset-2 ring-offset-paper transition-shadow hover:ring-2 hover:ring-rule">
-                  <Avatar name={ME.name} size={36} tone="accent" />
+                  <Avatar name={initialsSource} size={36} tone="accent" />
                 </button>
               )}
             >
               {(close) => (
                 <div>
                   <div className="border-b border-rule px-4 py-3.5">
-                    <p className="font-display font-semibold">{ME.name}</p>
-                    <p className="truncate text-[13px] text-muted">{ME.email}</p>
+                    <p className="font-display font-semibold">{displayName}</p>
+                    <p className="truncate text-[13px] text-muted">{customer.email}</p>
                   </div>
                   <ul className="p-1.5 text-sm">
                     {[

@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { db, pingDatabase } from "../src/db";
-import { customers, depositAddresses, journalEntries, ledgerAccounts, masterWallets, webhookEvents } from "../src/db/schema";
+import { customers, deposits, depositAddresses, journalEntries, ledgerAccounts, masterWallets, transactionEvents, transactions, webhookEvents } from "../src/db/schema";
 import { balancesByCode } from "../src/lib/ledger";
 
 const BASE = process.env.BASE_URL ?? "http://127.0.0.1:3100";
@@ -150,6 +150,15 @@ async function main() {
   await db.delete(depositAddresses).where(eq(depositAddresses.blockradarAddressId, addressId));
   for (const id of postedTxIds) {
     await db.delete(journalEntries).where(eq(journalEntries.sourceKey, `deposit:${id}`));
+    // The transaction and its deposit row must go with the journal entry.
+    // Leaving them behind would show a confirmed deposit against a zero
+    // balance — the exact drift reconciliation exists to catch.
+    const [tx] = await db.select({ id: transactions.id }).from(transactions).where(eq(transactions.providerId, id)).limit(1);
+    if (tx) {
+      await db.delete(transactionEvents).where(eq(transactionEvents.transactionId, tx.id));
+      await db.delete(deposits).where(eq(deposits.transactionId, tx.id));
+      await db.delete(transactions).where(eq(transactions.id, tx.id));
+    }
   }
   await db.delete(ledgerAccounts).where(sql`${ledgerAccounts.code} like ${"liabilities:customer:" + customer.id + ":USDC"}`);
 

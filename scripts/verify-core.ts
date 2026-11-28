@@ -14,7 +14,7 @@ import { eq, sql } from "drizzle-orm";
 import { db, pingDatabase } from "../src/db";
 import { journalEntries, journalLines, ledgerAccounts, transactions } from "../src/db/schema";
 import { ensureAccount, postJournal, UnbalancedJournalError } from "../src/lib/ledger";
-import { dedupeKeyFor, parseWebhook, verifyBlockradarSignature } from "../src/lib/webhooks/verify";
+import { dedupeKeyFor, parseWebhook, verifyBlockradarSignature } from "../src/infrastructure/providers/blockradar/webhook-verification";
 
 /**
  * Drizzle wraps driver errors, so the constraint name lives on `cause`.

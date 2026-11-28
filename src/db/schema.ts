@@ -457,3 +457,470 @@ export const depositAddressesRelations = relations(depositAddresses, ({ one }) =
 export const assetsRelations = relations(assets, ({ one }) => ({
   blockchain: one(blockchains, { fields: [assets.blockchainId], references: [blockchains.id] }),
 }));
+
+/* ======================================================================== */
+/* Domain expansion: identity, wallets, money movement, compliance, ops      */
+/* ======================================================================== */
+
+/* ------------------------------------------------------------- identity */
+
+/** Non-authentication profile data, kept separate from credentials. */
+export const userProfiles = pgTable("user_profiles", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  customerId: uuid("customer_id")
+    .notNull()
+    .references(() => customers.id, { onDelete: "cascade" }),
+  dateOfBirth: timestamp("date_of_birth", { withTimezone: true }),
+  addressLine: text("address_line"),
+  city: text("city"),
+  state: text("state"),
+  country: text("country").default("NG"),
+  /** Base32 TOTP secret, encrypted at rest by the deployment. Null = not enrolled. */
+  totpSecret: text("totp_secret"),
+  antiPhishingPhrase: text("anti_phishing_phrase"),
+  notificationPrefs: jsonb("notification_prefs").$type<Record<string, boolean>>(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const authenticationTokenKind = pgEnum("authentication_token_kind", [
+  "email_verification",
+  "password_reset",
+]);
+
+/**
+ * Single-use tokens. Only the SHA-256 of the token is stored; the raw value
+ * exists once, in the link. `consumedAt` makes reuse detectable.
+ */
+export const authenticationTokens = pgTable(
+  "authentication_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    kind: authenticationTokenKind("kind").notNull(),
+    tokenHash: text("token_hash").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    consumedAt: timestamp("consumed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("auth_tokens_hash_uq").on(t.tokenHash),
+    index("auth_tokens_customer_idx").on(t.customerId),
+  ],
+);
+
+/* --------------------------------------------------------------- wallets */
+
+/** One internal wallet per customer per blockchain. */
+export const wallets = pgTable(
+  "wallets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    blockchainSlug: text("blockchain_slug").notNull(),
+    providerWalletId: text("provider_wallet_id"),
+    providerAddressId: text("provider_address_id"),
+    address: text("address"),
+    status: text("status").notNull().default("active"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("wallets_customer_chain_uq").on(t.customerId, t.blockchainSlug),
+    index("wallets_customer_idx").on(t.customerId),
+  ],
+);
+
+/**
+ * Balance-bearing account for one asset inside one wallet.
+ *
+ * `ledgerAccountId` points at the liability account in the chart of accounts:
+ * the balance IS that account, not a column here.
+ */
+export const walletAssetAccounts = pgTable(
+  "wallet_asset_accounts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    walletId: uuid("wallet_id")
+      .notNull()
+      .references(() => wallets.id, { onDelete: "cascade" }),
+    assetSymbol: text("asset_symbol").notNull(),
+    ledgerAccountId: uuid("ledger_account_id")
+      .notNull()
+      .references(() => ledgerAccounts.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("wallet_asset_accounts_uq").on(t.walletId, t.assetSymbol)],
+);
+
+/* ------------------------------------------------------------ money in */
+
+export const deposits = pgTable(
+  "deposits",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    transactionId: uuid("transaction_id").references(() => transactions.id, { onDelete: "set null" }),
+    customerId: uuid("customer_id").references(() => customers.id, { onDelete: "set null" }),
+    providerTransactionId: text("provider_transaction_id"),
+    assetSymbol: text("asset_symbol").notNull(),
+    blockchainSlug: text("blockchain_slug"),
+    amount: numeric("amount", { precision: 38, scale: 18 }).notNull(),
+    confirmations: integer("confirmations").notNull().default(0),
+    requiredConfirmations: integer("required_confirmations"),
+    txHash: text("tx_hash"),
+    senderAddress: text("sender_address"),
+    recipientAddress: text("recipient_address"),
+    creditedAt: timestamp("credited_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("deposits_provider_tx_uq").on(t.providerTransactionId),
+    index("deposits_customer_idx").on(t.customerId),
+  ],
+);
+
+/* ----------------------------------------------------------- money out */
+
+export const withdrawals = pgTable(
+  "withdrawals",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    transactionId: uuid("transaction_id").references(() => transactions.id, { onDelete: "set null" }),
+    customerId: uuid("customer_id").references(() => customers.id, { onDelete: "set null" }),
+    providerTransactionId: text("provider_transaction_id"),
+    assetSymbol: text("asset_symbol").notNull(),
+    blockchainSlug: text("blockchain_slug").notNull(),
+    amount: numeric("amount", { precision: 38, scale: 18 }).notNull(),
+    networkFee: numeric("network_fee", { precision: 38, scale: 18 }).notNull().default("0"),
+    destinationAddress: text("destination_address").notNull(),
+    txHash: text("tx_hash"),
+    /** Set while funds are held but not yet confirmed on chain. */
+    heldAt: timestamp("held_at", { withTimezone: true }),
+    releasedAt: timestamp("released_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("withdrawals_customer_idx").on(t.customerId),
+    uniqueIndex("withdrawals_provider_tx_uq").on(t.providerTransactionId),
+  ],
+);
+
+export const conversions = pgTable("conversions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  transactionId: uuid("transaction_id").references(() => transactions.id, { onDelete: "set null" }),
+  customerId: uuid("customer_id").references(() => customers.id, { onDelete: "set null" }),
+  fromAsset: text("from_asset").notNull(),
+  toAsset: text("to_asset").notNull(),
+  fromAmount: numeric("from_amount", { precision: 38, scale: 18 }).notNull(),
+  toAmount: numeric("to_amount", { precision: 38, scale: 18 }),
+  rate: numeric("rate", { precision: 38, scale: 18 }),
+  providerSwapId: text("provider_swap_id"),
+  quoteId: uuid("quote_id").references(() => quotes.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/* ------------------------------------------------------------ bank rails */
+
+/** Supported payout banks. Seeded from a verified list, not invented. */
+export const bankAccounts = pgTable(
+  "bank_accounts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    bankName: text("bank_name").notNull(),
+    bankCode: text("bank_code"),
+    country: text("country").notNull().default("NG"),
+    currency: text("currency").notNull().default("NGN"),
+    active: boolean("active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("bank_accounts_name_country_uq").on(t.bankName, t.country)],
+);
+
+export const beneficiaryStatus = pgEnum("beneficiary_status", ["pending", "verified", "rejected"]);
+
+export const bankBeneficiaries = pgTable(
+  "bank_beneficiaries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    label: text("label"),
+    bankName: text("bank_name").notNull(),
+    bankCode: text("bank_code"),
+    accountNumber: text("account_number").notNull(),
+    /** Name returned by the provider's resolve step, not typed by the customer. */
+    resolvedAccountName: text("resolved_account_name"),
+    status: beneficiaryStatus("status").notNull().default("pending"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("bank_beneficiaries_customer_idx").on(t.customerId),
+    uniqueIndex("bank_beneficiaries_uq").on(t.customerId, t.bankName, t.accountNumber),
+  ],
+);
+
+export const fiatPayouts = pgTable("fiat_payouts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  transactionId: uuid("transaction_id").references(() => transactions.id, { onDelete: "set null" }),
+  customerId: uuid("customer_id").references(() => customers.id, { onDelete: "set null" }),
+  beneficiaryId: uuid("beneficiary_id").references(() => bankBeneficiaries.id, { onDelete: "set null" }),
+  providerPayoutId: text("provider_payout_id"),
+  /** Provider routing session; binds the quote to the execution. */
+  providerSessionId: text("provider_session_id"),
+  sourceAsset: text("source_asset").notNull(),
+  sourceAmount: numeric("source_amount", { precision: 38, scale: 18 }).notNull(),
+  fiatCurrency: text("fiat_currency").notNull().default("NGN"),
+  fiatAmount: numeric("fiat_amount", { precision: 20, scale: 2 }).notNull(),
+  rate: numeric("rate", { precision: 20, scale: 8 }),
+  fee: numeric("fee", { precision: 20, scale: 8 }).notNull().default("0"),
+  providerReference: text("provider_reference"),
+  failureReason: text("failure_reason"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const virtualAccounts = pgTable("virtual_accounts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  customerId: uuid("customer_id")
+    .notNull()
+    .references(() => customers.id, { onDelete: "cascade" }),
+  providerAccountId: text("provider_account_id"),
+  /** Displayed only after a provider issues it. */
+  accountNumber: text("account_number"),
+  accountName: text("account_name"),
+  bankName: text("bank_name"),
+  currency: text("currency").notNull().default("NGN"),
+  status: text("status").notNull().default("pending"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/* ------------------------------------------------------- fees & quotes */
+
+export const transactionFees = pgTable("transaction_fees", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  transactionId: uuid("transaction_id")
+    .notNull()
+    .references(() => transactions.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(),
+  currency: text("currency").notNull(),
+  amount: numeric("amount", { precision: 38, scale: 18 }).notNull(),
+  ledgerAccountId: uuid("ledger_account_id").references(() => ledgerAccounts.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const exchangeQuotes = pgTable(
+  "exchange_quotes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    reference: text("reference").notNull(),
+    fromAsset: text("from_asset").notNull(),
+    toAsset: text("to_asset").notNull(),
+    fromAmount: numeric("from_amount", { precision: 38, scale: 18 }).notNull(),
+    toAmount: numeric("to_amount", { precision: 38, scale: 18 }).notNull(),
+    rate: numeric("rate", { precision: 38, scale: 18 }).notNull(),
+    fee: numeric("fee", { precision: 38, scale: 18 }).notNull().default("0"),
+    providerSessionId: text("provider_session_id"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    consumedAt: timestamp("consumed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("exchange_quotes_reference_uq").on(t.reference)],
+);
+
+/* -------------------------------------------------------- compliance */
+
+export const kycRecords = pgTable("kyc_records", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  customerId: uuid("customer_id")
+    .notNull()
+    .references(() => customers.id, { onDelete: "cascade" }),
+  tier: integer("tier").notNull().default(0),
+  status: kycStatus("status").notNull().default("unverified"),
+  provider: text("provider"),
+  providerReference: text("provider_reference"),
+  /** Never store the raw BVN/NIN; keep a masked form and a hash for matching. */
+  idType: text("id_type"),
+  idLast4: text("id_last4"),
+  idHash: text("id_hash"),
+  reviewedBy: uuid("reviewed_by").references(() => staff.id, { onDelete: "set null" }),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  rejectionReason: text("rejection_reason"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const amlScreenings = pgTable("aml_screenings", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  address: text("address").notNull(),
+  blockchainSlug: text("blockchain_slug"),
+  provider: text("provider").notNull().default("blockradar"),
+  flagged: boolean("flagged").notNull().default(false),
+  riskLevel: text("risk_level"),
+  raw: jsonb("raw").$type<Record<string, unknown>>(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const complianceCaseStatus = pgEnum("compliance_case_status", [
+  "open",
+  "investigating",
+  "resolved",
+  "escalated",
+]);
+
+export const complianceChecks = pgTable("compliance_checks", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  customerId: uuid("customer_id").references(() => customers.id, { onDelete: "cascade" }),
+  transactionId: uuid("transaction_id").references(() => transactions.id, { onDelete: "set null" }),
+  rule: text("rule").notNull(),
+  severity: text("severity").notNull().default("low"),
+  status: complianceCaseStatus("status").notNull().default("open"),
+  detail: text("detail"),
+  resolvedBy: uuid("resolved_by").references(() => staff.id, { onDelete: "set null" }),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const userLimits = pgTable(
+  "user_limits",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    currency: text("currency").notNull().default("NGN"),
+    dailyLimit: numeric("daily_limit", { precision: 20, scale: 2 }),
+    monthlyLimit: numeric("monthly_limit", { precision: 20, scale: 2 }),
+    singleTransactionLimit: numeric("single_transaction_limit", { precision: 20, scale: 2 }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("user_limits_customer_currency_uq").on(t.customerId, t.currency)],
+);
+
+/* ------------------------------------------------------- notifications */
+
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: uuid("customer_id").references(() => customers.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    body: text("body"),
+    href: text("href"),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    /** Set only when a delivery provider confirms it; never assumed. */
+    emailDeliveredAt: timestamp("email_delivered_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("notifications_customer_idx").on(t.customerId, t.createdAt)],
+);
+
+/* --------------------------------------------------- provider records */
+
+export const providerRequests = pgTable(
+  "provider_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    provider: text("provider").notNull().default("blockradar"),
+    operation: text("operation").notNull(),
+    method: text("method").notNull(),
+    path: text("path").notNull(),
+    /** Request body with secrets and PII redacted before storage. */
+    requestBody: jsonb("request_body").$type<Record<string, unknown>>(),
+    statusCode: integer("status_code"),
+    ok: boolean("ok"),
+    durationMs: integer("duration_ms"),
+    errorMessage: text("error_message"),
+    idempotencyKey: text("idempotency_key"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("provider_requests_created_idx").on(t.createdAt)],
+);
+
+export const providerReconciliations = pgTable("provider_reconciliations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  provider: text("provider").notNull().default("blockradar"),
+  businessDate: timestamp("business_date", { withTimezone: true }).notNull(),
+  status: text("status").notNull().default("pending"),
+  itemsChecked: integer("items_checked").notNull().default(0),
+  breaksFound: integer("breaks_found").notNull().default(0),
+  detail: jsonb("detail").$type<Record<string, unknown>>(),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+});
+
+export const providerBreaks = pgTable("provider_breaks", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  reconciliationId: uuid("reconciliation_id")
+    .notNull()
+    .references(() => providerReconciliations.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(),
+  reference: text("reference"),
+  ledgerAmount: numeric("ledger_amount", { precision: 38, scale: 18 }),
+  providerAmount: numeric("provider_amount", { precision: 38, scale: 18 }),
+  currency: text("currency"),
+  status: text("status").notNull().default("open"),
+  note: text("note"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/* ------------------------------------------------------------- admin */
+
+export const adminRoles = pgTable(
+  "admin_roles",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    key: text("key").notNull(),
+    name: text("name").notNull(),
+    description: text("description"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("admin_roles_key_uq").on(t.key)],
+);
+
+export const adminPermissions = pgTable(
+  "admin_permissions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    roleId: uuid("role_id")
+      .notNull()
+      .references(() => adminRoles.id, { onDelete: "cascade" }),
+    permission: text("permission").notNull(),
+  },
+  (t) => [uniqueIndex("admin_permissions_uq").on(t.roleId, t.permission)],
+);
+
+export const systemSettings = pgTable(
+  "system_settings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    key: text("key").notNull(),
+    value: jsonb("value").$type<unknown>(),
+    description: text("description"),
+    updatedBy: uuid("updated_by").references(() => staff.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("system_settings_key_uq").on(t.key)],
+);
+
+/** Funds reserved against a pending operation, mirrored in the ledger. */
+export const ledgerHolds = pgTable("ledger_holds", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  customerId: uuid("customer_id")
+    .notNull()
+    .references(() => customers.id, { onDelete: "cascade" }),
+  ledgerAccountId: uuid("ledger_account_id")
+    .notNull()
+    .references(() => ledgerAccounts.id, { onDelete: "restrict" }),
+  currency: text("currency").notNull(),
+  amount: numeric("amount", { precision: 38, scale: 18 }).notNull(),
+  reason: text("reason").notNull(),
+  transactionId: uuid("transaction_id").references(() => transactions.id, { onDelete: "cascade" }),
+  releasedAt: timestamp("released_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

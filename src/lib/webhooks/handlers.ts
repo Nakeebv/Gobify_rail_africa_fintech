@@ -10,7 +10,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { depositAddresses, transactionEvents, transactions } from "@/db/schema";
 import { ensureAccount, postJournal } from "@/lib/ledger";
-import type { ParsedWebhook } from "./verify";
+import type { ParsedWebhook } from "@/infrastructure/providers/blockradar/webhook-verification";
 
 type DepositData = {
   id?: string;

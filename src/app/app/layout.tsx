@@ -8,5 +8,16 @@ export default async function Layout({ children }: { children: ReactNode }) {
   const customer = await getCurrentCustomer();
   if (!customer) redirect("/login");
 
-  return <UserShell>{children}</UserShell>;
+  return (
+    <UserShell
+      customer={{
+        firstName: customer.firstName,
+        lastName: customer.lastName,
+        email: customer.email,
+        tier: customer.tier,
+      }}
+    >
+      {children}
+    </UserShell>
+  );
 }
