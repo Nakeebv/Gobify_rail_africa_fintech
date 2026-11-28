@@ -44,6 +44,7 @@ import { Logo } from "@/components/marks";
 import { ME, NOTIFS, KYC_CASES, BREAKS, sellRate } from "@/lib/data";
 import { ngn, relTime } from "@/lib/format";
 import { BRAND } from "@/lib/brand";
+import { logoutAction, staffLogoutAction } from "@/lib/auth/actions";
 
 type NavItem = { href: string; label: string; icon: LucideIcon; badge?: string; exact?: boolean };
 type NavGroup = { title?: string; items: NavItem[] };
@@ -351,10 +352,15 @@ export function UserShell({ children }: { children: ReactNode }) {
                       </li>
                     ))}
                     <li className="mt-1 border-t border-rule pt-1">
-                      <Link href="/login" className="flex items-center gap-3 rounded-ctl px-3 py-2 text-error hover:bg-error-soft">
-                        <LogOut size={16} />
-                        Log out
-                      </Link>
+                      <form action={logoutAction}>
+                        <button
+                          type="submit"
+                          className="flex w-full items-center gap-3 rounded-ctl px-3 py-2 text-left text-error hover:bg-error-soft"
+                        >
+                          <LogOut size={16} />
+                          Log out
+                        </button>
+                      </form>
                     </li>
                   </ul>
                 </div>
@@ -461,10 +467,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
                       </Link>
                     </li>
                     <li className="mt-1 border-t border-rule pt-1">
-                      <Link href="/admin/login" className="flex items-center gap-3 rounded-ctl px-3 py-2 text-error hover:bg-error-soft">
-                        <LogOut size={16} />
-                        Log out
-                      </Link>
+                      <form action={staffLogoutAction}>
+                        <button
+                          type="submit"
+                          className="flex w-full items-center gap-3 rounded-ctl px-3 py-2 text-left text-error hover:bg-error-soft"
+                        >
+                          <LogOut size={16} />
+                          Log out
+                        </button>
+                      </form>
                     </li>
                   </ul>
                 </div>

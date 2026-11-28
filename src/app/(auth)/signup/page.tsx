@@ -1,31 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { AuthFrame, PasswordInput, StrengthMeter, strength } from "@/components/auth";
-import { Button, Checkbox, Field, Input } from "@/components/ui";
+import { useActionState, useState } from "react";
+import { AuthFrame, PasswordInput, StrengthMeter } from "@/components/auth";
+import { Button, Checkbox, Field, Input, Notice } from "@/components/ui";
+import { BRAND } from "@/lib/brand";
+import { registerAction, type ActionState } from "@/lib/auth/actions";
 
 export default function SignupPage() {
-  const router = useRouter();
-  const [f, setF] = useState({ name: "", email: "", phone: "", pw: "", ref: "" });
+  const [state, formAction, pending] = useActionState<ActionState | null, FormData>(registerAction, null);
+  const errors = state && !state.ok ? (state.errors ?? {}) : {};
+
+  // React resets a form after its action runs. Every field is held in state so a
+  // validation error does not throw away what the user already typed.
+  const [form, setForm] = useState({ firstName: "", lastName: "", email: "", phone: "", password: "" });
   const [agree, setAgree] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [errs, setErrs] = useState<Record<string, string>>({});
-  const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }));
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const er: Record<string, string> = {};
-    if (f.name.trim().split(" ").length < 2) er.name = "Enter your first and last name as on your ID.";
-    if (!/^\S+@\S+\.\S+$/.test(f.email)) er.email = "Enter a valid email address.";
-    if (!/^(\+?234|0)[789][01]\d{8}$/.test(f.phone.replace(/\s/g, ""))) er.phone = "Use a Nigerian number, for example 0803 555 0142.";
-    if (strength(f.pw) < 3) er.pw = "Password is too weak.";
-    if (!agree) er.agree = "Accept the terms to continue.";
-    setErrs(er);
-    if (Object.keys(er).length) return;
-    setBusy(true);
-    setTimeout(() => router.push("/verify?flow=signup"), 700);
-  };
+  const set = (key: keyof typeof form) => (value: string) => setForm((prev) => ({ ...prev, [key]: value }));
+
   return (
     <AuthFrame
       title="Open your account"
@@ -39,23 +30,71 @@ export default function SignupPage() {
         </>
       }
     >
-      <form onSubmit={submit} className="space-y-4" noValidate>
-        <Field label="Full name" error={errs.name}>
-          <Input value={f.name} onChange={(e) => set("name")(e.target.value)} autoComplete="name" placeholder="As it appears on your ID" invalid={!!errs.name} />
+      <form action={formAction} className="space-y-4" noValidate>
+        {state && !state.ok && !state.errors && <Notice tone="error">{state.message}</Notice>}
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="First name" error={errors.firstName}>
+            <Input
+              name="firstName"
+              value={form.firstName}
+              onChange={(e) => set("firstName")(e.target.value)}
+              autoComplete="given-name"
+              placeholder="Adaeze"
+              invalid={Boolean(errors.firstName)}
+              required
+            />
+          </Field>
+          <Field label="Last name" error={errors.lastName}>
+            <Input
+              name="lastName"
+              value={form.lastName}
+              onChange={(e) => set("lastName")(e.target.value)}
+              autoComplete="family-name"
+              placeholder="Okonkwo"
+              invalid={Boolean(errors.lastName)}
+              required
+            />
+          </Field>
+        </div>
+
+        <Field label="Email" error={errors.email}>
+          <Input
+            type="email"
+            name="email"
+            value={form.email}
+            onChange={(e) => set("email")(e.target.value)}
+            autoComplete="email"
+            placeholder="you@example.com"
+            invalid={Boolean(errors.email)}
+            required
+          />
         </Field>
-        <Field label="Email" error={errs.email}>
-          <Input type="email" value={f.email} onChange={(e) => set("email")(e.target.value)} autoComplete="email" placeholder="you@example.com" invalid={!!errs.email} />
+
+        <Field label="Phone number" error={errors.phone}>
+          <Input
+            type="tel"
+            name="phone"
+            value={form.phone}
+            onChange={(e) => set("phone")(e.target.value)}
+            autoComplete="tel"
+            placeholder="0803 555 0142"
+            invalid={Boolean(errors.phone)}
+            required
+          />
         </Field>
-        <Field label="Phone number" error={errs.phone}>
-          <Input type="tel" value={f.phone} onChange={(e) => set("phone")(e.target.value)} autoComplete="tel" placeholder="0803 555 0142" invalid={!!errs.phone} />
+
+        <Field label="Password" error={errors.password}>
+          <PasswordInput
+            name="password"
+            value={form.password}
+            onChange={set("password")}
+            autoComplete="new-password"
+            invalid={Boolean(errors.password)}
+          />
         </Field>
-        <Field label="Password" error={errs.pw}>
-          <PasswordInput value={f.pw} onChange={set("pw")} autoComplete="new-password" invalid={!!errs.pw} />
-        </Field>
-        <StrengthMeter value={f.pw} />
-        <Field label="Referral code (optional)">
-          <Input value={f.ref} onChange={(e) => set("ref")(e.target.value.toUpperCase())} placeholder="GLB-XXXX" />
-        </Field>
+        <StrengthMeter value={form.password} />
+
         <div>
           <Checkbox checked={agree} onChange={setAgree}>
             I agree to the{" "}
@@ -68,11 +107,16 @@ export default function SignupPage() {
             </Link>
             .
           </Checkbox>
-          {errs.agree && <p className="mt-1.5 text-[13px] text-error">{errs.agree}</p>}
+          <input type="hidden" name="acceptedTerms" value={agree ? "true" : "false"} />
         </div>
-        <Button type="submit" variant="primary" size="lg" full loading={busy}>
+
+        <Button type="submit" variant="primary" size="lg" full loading={pending} disabled={!agree}>
           Create account
         </Button>
+
+        <p className="text-center text-[13px] text-muted">
+          Your legal name must match your ID. You can complete verification after signing up.
+        </p>
       </form>
     </AuthFrame>
   );

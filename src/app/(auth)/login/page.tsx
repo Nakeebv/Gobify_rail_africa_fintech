@@ -1,31 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useActionState, useState } from "react";
 import { AuthFrame, PasswordInput } from "@/components/auth";
-import { Button, Checkbox, Field, Input } from "@/components/ui";
+import { Button, Field, Input, Notice } from "@/components/ui";
 import { BRAND } from "@/lib/brand";
+import { loginAction, type ActionState } from "@/lib/auth/actions";
 
 export default function LoginPage() {
-  const router = useRouter();
-  const [email, setEmail] = useState(`adaeze@sandbox.${BRAND.domain}`);
-  const [pw, setPw] = useState("Sandbox#2026");
-  const [remember, setRemember] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!/^\S+@\S+\.\S+$/.test(email)) return setErr("Enter a valid email address.");
-    if (pw.length < 6) return setErr("Password must be at least 6 characters.");
-    setErr("");
-    setBusy(true);
-    setTimeout(() => router.push("/verify?flow=login"), 700);
-  };
+  const [state, formAction, pending] = useActionState<ActionState | null, FormData>(loginAction, null);
+  const errors = state && !state.ok ? (state.errors ?? {}) : {};
+
+  // React resets a form after its action runs, which would wipe both fields on a
+  // failed sign-in. Values are held in state so a rejected attempt keeps them.
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
   return (
     <AuthFrame
       title="Welcome back"
-      subtitle="Log in to your wallets, cards and USD account."
+      subtitle="Log in to your wallets and transactions."
       footer={
         <>
           New to {BRAND.name}?{" "}
@@ -35,22 +29,33 @@ export default function LoginPage() {
         </>
       }
     >
-      <form onSubmit={submit} className="space-y-5" noValidate>
-        <Field label="Email">
-          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" />
+      <form action={formAction} className="space-y-5" noValidate>
+        {state && !state.ok && !state.errors && <Notice tone="error">{state.message}</Notice>}
+
+        <Field label="Email" error={errors.email}>
+          <Input
+            type="email"
+            name="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            placeholder="you@example.com"
+            required
+            invalid={Boolean(errors.email)}
+          />
         </Field>
-        <Field label="Password" error={err}>
-          <PasswordInput value={pw} onChange={setPw} invalid={!!err} />
+
+        <Field label="Password" error={errors.password ?? (state && !state.ok ? state.message : undefined)}>
+          <PasswordInput name="password" value={password} onChange={setPassword} autoComplete="current-password" />
         </Field>
-        <div className="flex items-center justify-between">
-          <Checkbox checked={remember} onChange={setRemember}>
-            Keep me signed in on this device
-          </Checkbox>
-          <Link href="/forgot-password" className="shrink-0 text-sm font-medium text-ink-2 underline underline-offset-4 hover:text-ink">
+
+        <div className="flex items-center justify-end">
+          <Link href="/forgot-password" className="text-sm font-medium text-ink-2 underline underline-offset-4 hover:text-ink">
             Forgot password?
           </Link>
         </div>
-        <Button type="submit" variant="dark" size="lg" full loading={busy}>
+
+        <Button type="submit" variant="dark" size="lg" full loading={pending}>
           Log in
         </Button>
       </form>
